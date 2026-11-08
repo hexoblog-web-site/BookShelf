@@ -1,14 +1,15 @@
 /**
- * home-gen.js —— 首页分页前的分类过滤
+ * home-gen.js —— 首页分页：按主题配置切页 + 分页前的分类过滤
  *
- * 背景：模板 layout/_partial/home/last.ejs 里的 posts_ids / posts_not_in_ids
- * 是在「分页之后」过滤 page.posts 的 —— 一页 10 篇里排掉 4 篇，这页就只剩 6 篇，
- * 页码还按 10 篇算，最后几页甚至会整页空白。
+ * 篇数：_config.yml 的 posts_per_page（0 / 留空 = 跟随站点 per_page）。
+ * 过滤：posts_ids / posts_not_in_ids 在模板里是「分页之后」过滤 page.posts 的 ——
+ * 一页 10 篇里排掉 4 篇，这页就只剩 6 篇，页码还按 10 篇算，最后几页甚至会整页空白。
  *
  * 这里把过滤提前到分页之前：先按分类过滤，再切页，篇数与页码就能对上。
  *
- * 安全性：只有 posts_ids / posts_not_in_ids 真配了东西时才接管 index 生成器；
- * 两个都是空数组时原样调用 hexo-generator-index 的实现，输出与之前完全一致。
+ * 安全性：只有「配了分类过滤」或「主题 posts_per_page 与站点 per_page 不一致」时
+ * 才接管 index 生成器；两者都跟站点默认值一致时原样调用 hexo-generator-index 的实现，
+ * 输出与之前完全一致。
  * 站点没装 hexo-generator-index 时也能独立工作（内置一套分页）。
  *
  * 注意：Hexo 的主题脚本是用 vm 包一层执行的（只有 exports/require/module/hexo
@@ -57,14 +58,20 @@
     var include = toNames(theme.posts_ids);
     var exclude = toNames(theme.posts_not_in_ids);
 
-    /* 没配过滤条件 → 完全走原生成器，行为零变化 */
-    if (!include.length && !exclude.length) {
+    var config = this.config || {};
+    var indexCfg = config.index_generator || {};
+    var sitePerPage = indexCfg.per_page || config.per_page || 10;
+
+    /* 首页每页篇数：优先读主题 posts_per_page，0 / 空 / 非法值 = 跟随站点 per_page */
+    var themePerPage = parseInt(theme.posts_per_page, 10);
+    if (isNaN(themePerPage) || themePerPage < 0) themePerPage = 0;
+    var perPage = themePerPage > 0 ? themePerPage : sitePerPage;
+
+    /* 既没配分类过滤、篇数又和站点一致 → 完全走原生成器，行为零变化 */
+    if (!include.length && !exclude.length && Number(perPage) === Number(sitePerPage)) {
       return typeof original === 'function' ? original.call(this, locals) : [];
     }
 
-    var config = this.config || {};
-    var indexCfg = config.index_generator || {};
-    var perPage = indexCfg.per_page || config.per_page || 10;
     var orderBy = indexCfg.order_by || '-date';
     var paginationDir = indexCfg.pagination_dir || config.pagination_dir || 'page';
     var basePath = indexCfg.path || '';

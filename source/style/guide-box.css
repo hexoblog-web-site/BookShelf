@@ -4,6 +4,10 @@
  * 版式取自 itlaoli.com 的 guide-box：三列网格、彩色分类胶囊、日期右浮、
  * 单行标题、两行摘要、格间细分隔线。
  *
+ * 两种落位（guide_box.position）：
+ *   last（默认）→ 嵌在「最新文章」主栏里，880px 宽，降为两列，标题不截断；
+ *   standalone  → 独立通栏 1200px，三列。
+ *
  * 落地差异：
  *   1. 原站用 float + 边框，最后一列/最后一行靠 nth-child 去边框；
  *      这里改成 grid + gap，网格线的颜色由容器背景透出，
@@ -18,13 +22,32 @@
     box-sizing: border-box;
     width: 100%;
     background-color: var(--vt-bg-color-card);
+    /* 标题右侧的装饰贴纸（目标站 .guide-box 的 fhsw.png）：160px 宽，
+       压在标题栏右端，不挡标题文字；内嵌 880px 和通栏 1200px 都按 96% 定位 */
+    background-image: url("/images/fhsw.webp");
+    background-repeat: no-repeat;
+    background-size: 160px auto;
+    background-position: 96% 3px;
     box-shadow: 0 0 3px 0 var(--vt-shadow-color);
     border-radius: var(--vt-border-radius);
 }
 
+/* 暗色模式：贴纸带浅色底，深色卡上会透出一块白斑，关掉 */
+body.dark-mode .guide-widget {
+    background-image: none;
+}
+
+@media (prefers-color-scheme: dark) {
+    body.dark-mode-auto .guide-widget {
+        background-image: none;
+    }
+}
+
 .guide-widget .header {
-    padding: 0 10px 10px;
-    margin: 0 10px;
+    /* 标题左缘与卡片内容对齐：外层 .guide-widget 已有 15px padding，
+       这里不再叠加左右缩进，否则标题会比下面的卡片多缩 20px */
+    padding: 0 0 10px;
+    margin: 0 0 12px;
     border-bottom: 1px solid var(--vt-border-color);
     font-size: var(--vt-font-size-base);
     font-weight: bold;
@@ -48,6 +71,58 @@
     min-width: 0;
     padding: 15px;
     background-color: var(--vt-bg-color-card);
+    /* 左边序号圆牌 + 右边内容两栏：序号定宽不缩，内容吃掉剩余宽度 */
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+/* ---- 序号圆牌 ----
+   只在手机端出现（≤767px），桌面端标题直接以文字开头，不加序号。
+   直径 26px 的实心圆，白字。底色由模板按条目顺序逐条写入行内样式
+   （蓝/绿/橙/紫/红/青），所以每条颜色都不一样。
+   水平/垂直居中：flex 双向居中打底，再用左右/上下不对称的 padding
+   把数字字形（墨迹在字符框里略偏左下）推回圆心 —— 见下面的实测说明。 */
+.g-i-num {
+    display: none;
+    flex: none;
+    width: 26px;
+    height: 26px;
+    box-sizing: border-box;
+    /* 数字字形的墨迹在字符框里略偏左下（实测 4x 截图下偏 0.75px / 0.6px），
+       用 1px 左内边距 + 1.5px 下内边距把内容盒整体推回圆心，
+       比 transform 靠谱：transform 会连圆一起挪，相对位置不变。 */
+    padding: 0 0 1.5px 1px;
+    border: 0;
+    border-radius: 50%;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+    /* 单行标题行高 1.68 × 15px ≈ 25px，圆牌往下挪 1px 才和标题首行视觉居中 */
+    margin-top: 1px;
+    font-variant-numeric: tabular-nums;
+}
+
+/* 手机端才把圆牌放出来（断点与导航切手机版一致） */
+@media only screen and (max-width: 767px) {
+    .g-i-num {
+        display: flex;
+    }
+}
+
+.guide-inner-info {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+/* 补齐用的空格子：与卡片同色，把最后一行填满，
+   避免容器底色（分隔线颜色）从空位透出来，看着像缺了一块 */
+.guide-filler {
+    pointer-events: none;
 }
 
 /* ---- 顶行：分类胶囊 + 日期 ---- */
@@ -119,22 +194,89 @@
     color: var(--vt-color-primary);
 }
 
-/* ---- 摘要：两行截断 ---- */
+/* ---- 摘要：按 --guide-desc-lines 截断（默认 3 行）----
+   行数由主题配置 guide_box.desc_lines 控制，模板把它写成内联变量；
+   没写变量时按 3 行兜底，兼容老配置。 */
 .g-i-desc {
     margin: 6px 0 0;
     font-size: 12px;
     line-height: 1.83;
-    /* 固定两行高度：摘要只有一行时也把卡片撑到同一高度，
-       否则同一行图文高度不齐，网格线会显得参差 */
-    min-height: 44px;
+    /* 固定 N 行高度：摘要不足 N 行时也把卡片撑到同一高度，
+       否则同一行图文高度不齐，网格线会显得参差。
+       1.83em 等于一行的高度（行高倍数 × 自身字号） */
+    min-height: calc(1.83em * var(--guide-desc-lines, 3));
     color: var(--vt-text-color);
     opacity: 0.68;
     text-align: justify;
     display: -webkit-box;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
+    -webkit-line-clamp: var(--guide-desc-lines, 3);
+    line-clamp: var(--guide-desc-lines, 3);
     overflow: hidden;
+}
+
+/* ---- 内嵌模式（首页默认：压在「最新文章」第一篇上方）----
+   外层不再套 .main-container，宽度由 .main-widget 决定；
+   下边距与列表卡片的纵向间距对齐（移动 8px / 桌面 13px），
+   让「导读卡 → 第一篇文章」的缝和「文章 → 文章」是同一个节奏。 */
+.guide-widget-inline {
+    margin: 0 0 8px;
+}
+
+/* 主题里的 .main-container .main-widget .header 是给页面级大标题准备的
+   （20px 字号 + 20px 下边距）。导读卡是卡内标题，沿用原来的紧凑尺寸，
+   否则标题和网格之间会空出一大块。 */
+.main-container .main-widget .guide-widget .header {
+    padding: 0 0 10px;
+    margin: 0 0 12px;
+    font-size: var(--vt-font-size-base);
+    font-weight: bold;
+}
+
+@media only screen and (min-width: 768px) {
+    .guide-widget-inline {
+        margin: 0 0 13px;
+    }
+}
+
+/* 内嵌时可视宽度从 1200 → 880：三列会把每格压到约 280px，
+   长标题只能吃省略号。这里降到两列（每格约 430px），
+   标题都能单行放下，读起来更像「导读」而不是密集索引。
+   窄屏继续沿用下面的 680 / 580 断点。 */
+@media only screen and (min-width: 581px) {
+    .guide-widget-inline .guide-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* ---- 手机端：只留文章标题，不显示栏目分类（与原站一致）----
+   原站 itlaoli.com 的这块导读在手机宽度下只有文章标题一行，
+   彩色分类胶囊（.g-i-cate）不出现 —— 窄屏空间小，分类名会把
+   单行标题挤成两行甚至省略号，去掉后每条就是干净的标题列表。
+   恢复显示：把 guide_box.show_mobile_cate 改成 true 即可。
+   断点取 767px，和主题「导航切手机版」的阈值保持一致。 */
+@media only screen and (max-width: 767px) {
+    .guide-widget.guide-no-cate-sm .g-i-cate {
+        display: none;
+    }
+
+    /* 分类去掉后顶行只剩日期，靠右单挂一个时间戳很突兀，一起收掉 */
+    .guide-widget.guide-no-cate-sm .g-i-top {
+        display: none;
+    }
+}
+
+/* ---- 768–899：内嵌两列时每格只有 200 来 px ----
+   分类胶囊和日期挤不下，分类名会被切成「民俗…」。
+   这里把胶囊内边距收窄、日期让位，保证分类名完整。 */
+@media only screen and (min-width: 768px) and (max-width: 899px) {
+    .guide-widget .g-i-cate a {
+        padding: 0 8px;
+    }
+
+    .guide-widget .g-i-time {
+        display: none;
+    }
 }
 
 /* ---- 响应式：3 列 → 2 列 → 1 列（与原站断点一致）---- */
@@ -149,14 +291,28 @@
         grid-template-columns: 1fr;
     }
 
-    /* 单列时只留标题，信息密度够用，也避免一屏只有两三条 */
+    /* 单列放不下「胶囊 + 日期 + 摘要」三段，只留标题：
+       分类与日期在 ≤767 那段已经按 show_mobile_cate 收掉，
+       这里补上摘要，避免六条各占三四行、板块比文章列表还长。
+       想让手机上也带上分类，把 _config.yml 的 guide_box.show_mobile_cate 改 true。 */
     .g-i-desc,
-    .g-i-top {
+    .g-i-time {
         display: none;
     }
 
+    .g-i-top {
+        margin-bottom: 6px;
+    }
+
     .guide-inner {
-        padding: 12px 15px;
+        /* 单列每条自带上下 padding，两条相邻时会叠成 24px 的空白，
+           这里收到 9px，条间距回到 18px 左右，列表更紧凑 */
+        padding: 9px 15px;
+    }
+
+    /* 单列铺满，不存在空位，补齐用的空卡直接不显示 */
+    .guide-filler {
+        display: none;
     }
 }
 
@@ -166,7 +322,7 @@
     }
 
     .guide-widget .header {
-        padding: 0 4px 8px;
-        margin: 0 4px;
+        padding: 0 0 8px;
+        margin: 0 0 10px;
     }
 }

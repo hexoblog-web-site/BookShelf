@@ -19,6 +19,11 @@ var vt_config = vt_get_config();
 var full_width = vt_bool('full_width', false);
 var full_width_class = full_width ? 'full-width' : '';
 
+/* 精选导读内嵌开关（index.ejs 传入）：
+   true 时把导读渲染在 .media-list 前面，与文章列表共用同一个 .main-widget，
+   而不是自己在外面另起一个 .main-container 通栏。 */
+var show_guide_inline = (typeof guide_inline !== 'undefined' && guide_inline);
+
 var vt_list_type = vt_config['list_type'];
 var vt_list_type_class = '';
 if(vt_list_type > 0){
@@ -78,6 +83,9 @@ var auto_load_on = posts_auto_load && auto_has_next;
 
 
         <div class="main-widget">
+            <% if (show_guide_inline) { %>
+            <%- partial('_partial/home/guide', { inline: true }) %>
+            <% } %>
             <div class="media-list <%= esc_attr(vt_list_type_class) %>"
                 <% if (auto_load_on) { %>data-auto-load="1" data-auto-next="<%= linkFor(auto_next_page) %>" data-auto-limit="<%= auto_load_limit %>"<% } %>>
                 <% if ( list_posts.length ) { %>

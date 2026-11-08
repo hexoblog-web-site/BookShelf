@@ -569,6 +569,46 @@ body.dark-mode-auto .article-box .meta-item.category a.category-meta-item {
     top: auto;
 }
 
+/* 首页 / 分类 / 标签等列表页的侧栏：整列一起跟着页面走。
+   原主题 style.css 里 .sider > div:last-child 是 sticky，只在最后一块（文章标签）
+   上生效 —— 副作用是滚到下面只剩一张卡挂在视口里。
+   这里改成「整列粘住」：所有小工具作为一块跟着页面往下走，列比视口高时
+   在列内部滚动，滚到哪都能看到侧栏，不会把下半截内容裁掉。 */
+@media only screen and (min-width: 768px) {
+    .main-container > .sider:not(.sider-post) {
+        align-self: flex-start;
+        position: sticky;
+        top: 20px;
+        max-height: calc(100vh - 40px);
+        overflow-y: auto;
+        overflow-x: hidden;
+        /* 列内滚到底后继续滚页面，不把滚轮锁在侧栏里 */
+        overscroll-behavior-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: var(--vt-border-color) transparent;
+    }
+
+    /* 细滚动条：不占主体宽度，暗色下也不会冒出一条亮轨 */
+    .main-container > .sider:not(.sider-post)::-webkit-scrollbar {
+        width: 5px;
+    }
+
+    .main-container > .sider:not(.sider-post)::-webkit-scrollbar-thumb {
+        background-color: var(--vt-border-color);
+        border-radius: 3px;
+    }
+
+    .main-container > .sider:not(.sider-post)::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    /* 列本身已经粘住，里面最后一块再 sticky 会叠在一起 */
+    .sider:not(.sider-post) > div:last-child {
+        position: static;
+        top: auto;
+    }
+}
+
 .vt-toc-aside {
     position: sticky;
     top: 20px;
@@ -1439,4 +1479,78 @@ body.dark-mode .twikoo .tk-comments-container > .tk-comment {
     background: var(--vt-bg-color-grey);
     color: var(--vt-text-color);
     font-size: 13px;
+}
+
+/* ============================================================
+ * 平板宽度（768–1239）：主题在 ≥768 就把 .main-container 钉死
+ * 1200px（主栏 880 + 侧栏 300 + 20 间距），贴着 768 的 iPad 竖屏
+ * 会横向溢出 400 多 px，幻灯片、图文墙全被推出屏幕。
+ * 这里让容器在这段区间按视口收缩，主栏吃掉剩余宽度，≥1240 保持原样。
+ * ============================================================ */
+@media only screen and (min-width: 768px) and (max-width: 1239px) {
+    .main-container {
+        width: 100%;
+        padding: 0 8px;
+        box-sizing: border-box;
+    }
+
+    .main-container .main-widget {
+        width: auto;
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    /* 首页顶部：幻灯片 + 右侧两个推荐位，同样改成弹性宽度 */
+    .main-container.top .main-widget {
+        width: 100%;
+    }
+
+    .main-container.top .swiper,
+    .main-container.top .swiper-container {
+        width: auto;
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .main-container.top .hot-img-widget {
+        flex: 0 0 300px;
+    }
+
+    /* 导航条、公告条、友情链接同样钉死 1200px，一起放开 */
+    .header.pc .header-nav {
+        width: 100%;
+        padding: 0 8px;
+        box-sizing: border-box;
+    }
+
+    .notice-container {
+        width: 100%;
+    }
+
+    .main-container.links {
+        width: calc(100% - 16px);
+    }
+
+    /* PC 导航菜单原来定宽 820px 且 overflow:visible，768–1100 这段菜单项
+       会直接探出视口（768 下实测横向溢出 332px）。这里改成弹性宽度，
+       放不下的部分在菜单条内部横向滚动，不带动整页出现滚动条。 */
+    .header.pc .pc-nav {
+        width: auto;
+        flex: 1 1 auto;
+        min-width: 0;
+        margin-left: 16px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: none;
+    }
+
+    .header.pc .pc-nav::-webkit-scrollbar {
+        display: none;
+    }
+
+    /* 菜单项收紧一点，平板宽度下能多露出几项 */
+    .header.pc .pc-nav li {
+        padding: 0 10px;
+        min-width: 0;
+    }
 }

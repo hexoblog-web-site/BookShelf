@@ -1,0 +1,95 @@
+<%
+/**
+ * guide_cards.ejs —— 首页「分类调用」三列分类卡（循环分类）
+ *
+ * 版式照 mirage-cat（目标站 itlaoli 的 .line-big / .line-box）：
+ * 一排三张卡片，每张是「分类名 + 更多」标题栏，下面按日期倒序列出该分类的
+ * 最新几篇文章（日期右浮、标题单行省略）。卡片之间靠 1.5% 的负边距栅格留缝，
+ * 每张卡片各自是白底圆角小卡，不是一整块大卡。
+ *
+ * 数据：home_guide_cards.categories 里写分类名，按书写顺序输出；
+ *       留空（[]）= 自动循环全部分类，按文章数从多到少排。
+ *       每条可写成字符串，也可写成 { name: 分类名, deco: 右上角装饰图 }。
+ *       分类不存在或下面没有文章时跳过并打警告，不会输出空卡。
+ *
+ * 开关：home_guide_cards.enable，以及 sections.guide_cards.show / paged_hide。
+ * 样式：source/style/bookshelf-guide.css
+ */
+var cfg = vt_get_config('home_guide_cards', {}) || {};
+
+if (!vt_bool('home_guide_cards.enable', true)) { return; }
+
+/* 每张卡列几篇：目标站是 6 篇 */
+var num = parseInt(cfg.num, 10);
+if (isNaN(num) || num < 1) num = 6;
+
+/* 最多输出几张卡：0 / 不写 = 不限（按分类数走，三个一行） */
+var maxCards = parseInt(cfg.limit, 10);
+if (isNaN(maxCards) || maxCards < 0) maxCards = 0;
+
+var moreText = cfg.more_text || '更多';
+
+/* ---- 配置里手写的分类顺序 + 各自的装饰图 ---- */
+var wanted = [];
+var decoMap = {};
+var rawList = Array.isArray(cfg.categories) ? cfg.categories : [];
+
+rawList.forEach(function (row) {
+    var name = (typeof row === 'string') ? row : (row && row.name);
+    name = name ? String(name).trim() : '';
+    if (!name) return;
+    if (wanted.indexOf(name) === -1) wanted.push(name);
+    if (row && typeof row === 'object' && row.deco) decoMap[name] = row.deco;
+});
+
+/* ---- 取分类 ---- */
+var picked = [];
+
+if (wanted.length) {
+    wanted.forEach(function (name) {
+        var cat = site.categories.findOne({ name: name });
+        if (!cat || !cat.posts || !cat.posts.length) {
+            console.warn('[home_guide_cards] 找不到分类「' + name + '」或该分类下没有文章，已跳过（检查 home_guide_cards.categories）');
+            return;
+        }
+        picked.push(cat);
+    });
+} else {
+    picked = site.categories.toArray().filter(function (cat) {
+        return cat.posts && cat.posts.length;
+    }).sort(function (a, b) {
+        return b.posts.length - a.posts.length;
+    });
+}
+
+if (maxCards > 0) picked = picked.slice(0, maxCards);
+if (!picked.length) { return; }
+%>
+
+<div class="main-container main-container--full">
+    <div class="bookshelf-cat-row">
+        <% picked.forEach(function (cat) {
+            var posts = cat.posts.sort('-date').limit(num);
+            var deco = decoMap[cat.name] || '';
+        %>
+        <div class="bookshelf-cat-box"<% if (deco) { %> style="--box-deco: url('<%- url_for(deco) %>');"<% } %>>
+            <div class="bookshelf-cat-head">
+                <h3 class="bookshelf-cat-name"><%= cat.name %></h3>
+                <span class="bookshelf-cat-more">
+                    <a href="<%- url_for(cat.path) %>"><%= moreText %><i class="fa-solid fa-plus bookshelf-cat-more-ico" aria-hidden="true"></i></a>
+                </span>
+            </div>
+            <div class="bookshelf-cat-body">
+                <ul class="bookshelf-cat-list">
+                    <% posts.forEach(function (post) { %>
+                    <li>
+                        <a href="<%- url_for(post.path) %>" title="<%= post.title %>"><i class="fa-solid fa-tag bookshelf-cat-ico" aria-hidden="true"></i><%= post.title %></a>
+                        <span class="bookshelf-cat-date"><%= post.date.format('MM/DD') %></span>
+                    </li>
+                    <% }); %>
+                </ul>
+            </div>
+        </div>
+        <% }); %>
+    </div>
+</div>

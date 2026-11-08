@@ -50,6 +50,11 @@ var current_url = config.url + (path || '');
     <% if (is_home() && vt_bool('guide_box.enable', true)) { %>
     <link rel="stylesheet" type="text/css" href="<%- url_for('/style/guide-box.css') %>?v=<%= config.asset_version || '1' %>">
     <% } %>
+    <% /* 首页底部两块：博客模板图文墙（gallery）+ 分类内容三列卡（guide_cards） */ %>
+    <% if (is_home()) { %>
+    <link rel="stylesheet" type="text/css" href="<%- url_for('/style/bookshelf-gallery.css') %>?v=<%= config.asset_version || '1' %>">
+    <link rel="stylesheet" type="text/css" href="<%- url_for('/style/bookshelf-guide.css') %>?v=<%= config.asset_version || '1' %>">
+    <% } %>
     <% /* 标签样式：侧栏文章标签（每页都有），与 tags-list.css 分开维护 */ %>
     <link rel="stylesheet" type="text/css" href="<%- url_for('/style/tags-widget.css') %>">
     <% /* /tags/ 标签列表页（全量枚举 + 随机字号配色），只有该页用得上，按需加载 */ %>

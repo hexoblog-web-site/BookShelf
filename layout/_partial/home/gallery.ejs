@@ -1,0 +1,116 @@
+<%
+/**
+ * gallery.ejs —— 首页「博客模板」图文墙
+ *
+ * 版式照 mirage-gallery：左侧 25% 竖版门面卡（背景图 + 左上角胶囊标题 +
+ * 垂直居中的栏目名与描述），右侧 73% 三列两行封面卡，标题压在图片左下、
+ * 分类与日期藏在卡片下沿，悬停时标题上浮、元信息升起、图片微放大。
+ *
+ * 数据：默认按发布日期倒序取最新 count 条；
+ *       写 list_category 则只取该分类下的文章。
+ *       封面取 front-matter 的 cover，其次 banner / thumbnail，
+ *       再其次正文第一张图，都没有就用主题的 default-cover.webp。
+ *
+ * 开关：home_gallery.enable，以及 sections.gallery.show / paged_hide。
+ */
+var cfg = vt_get_config('home_gallery', {}) || {};
+
+if (!vt_bool('home_gallery.enable', true)) { return; }
+
+var count = parseInt(cfg.count, 10);
+if (isNaN(count) || count < 1) count = 6;
+
+var capsule   = cfg.title || '博客模板';
+var heroTitle = cfg.hero_title || '';
+var heroDesc  = cfg.hero_desc || '';
+var heroLink  = cfg.hero_link ? url_for(cfg.hero_link) : url_for('/');
+var heroImage = cfg.hero_image ? url_for(cfg.hero_image) : '';
+var target    = (cfg.target === '_blank') ? ' target="_blank" rel="noopener"' : '';
+
+var fallbackCover = cfg.default_cover
+    ? url_for(cfg.default_cover)
+    : url_for('/images/default-cover.webp');
+
+/* ---- 取文章：分类过滤优先，没有就全站最新 ---- */
+var catName = String(cfg.list_category || '').trim();
+var query = site.posts.sort('-date');
+if (catName) {
+    var cat = site.categories.findOne({ name: catName });
+    if (cat) {
+        query = cat.posts.sort('-date');
+    } else {
+        console.warn('[home_gallery] 分类「' + catName + '」不存在，已回落到全站最新文章');
+    }
+}
+var listPosts = query.limit(count).toArray();
+if (!listPosts.length) { return; }
+
+function esc(s) {
+    return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+function coverOf(p) {
+    if (p.cover) return p.cover;
+    if (p.banner) return p.banner;
+    if (p.thumbnail) return p.thumbnail;
+    if (p.content) {
+        var m = String(p.content).match(/<img[^>]+src=["']([^"']+)["']/i);
+        if (m) return m[1];
+    }
+    return '';
+}
+
+function cateOf(p) {
+    var cs = (p.categories && typeof p.categories.toArray === 'function')
+        ? p.categories.toArray()
+        : [];
+    return cs.length ? cs[0].name : '';
+}
+%>
+
+<div class="main-container main-container--full">
+    <div class="bookshelf-gallery">
+        <%# 手机端没有门面卡（≤767 display:none），板块标题会整块消失。
+            这里补一条只在手机端显示的标题行，保证图文墙仍有「博客模板 + 查看全部」。 %>
+        <div class="bookshelf-gallery-mhead">
+            <div class="title"><%- vt_section_title(capsule, cfg.icon || 'fa-solid fa-images') %></div>
+            <a class="bookshelf-gallery-mhead-more" href="<%- heroLink %>"<%- target %>>查看全部<i class="fa-solid fa-angle-right"></i></a>
+        </div>
+
+        <div class="bookshelf-gallery-hero">
+            <a href="<%- heroLink %>"<%- target %><% if (heroImage) { %> style="background-image:url('<%- heroImage %>')"<% } %>>
+                <h3><%- esc(capsule) %></h3>
+                <% if (heroTitle) { %><h4 class="bookshelf-gallery-hero-name"><%- esc(heroTitle) %></h4><% } %>
+                <% if (heroDesc) { %><p><%- esc(heroDesc) %></p><% } %>
+            </a>
+        </div>
+
+        <div class="bookshelf-gallery-list">
+            <ul>
+                <% listPosts.forEach(function (post) {
+                    var cover = coverOf(post) ? url_for(coverOf(post)) : fallbackCover;
+                    var cate = cateOf(post);
+                %>
+                <li>
+                    <div class="bookshelf-gallery-item">
+                        <a class="bookshelf-gallery-thumb" href="<%- url_for(post.path) %>" tabindex="-1" aria-hidden="true">
+                            <img src="<%- cover %>" alt="<%- esc(post.title) %>" title="<%- esc(post.title) %>" width="280" height="180" loading="lazy">
+                        </a>
+                        <h3 class="bookshelf-gallery-item-title">
+                            <a href="<%- url_for(post.path) %>" title="<%- esc(post.title) %>"><%- esc(post.title) %></a>
+                        </h3>
+                        <div class="bookshelf-gallery-meta">
+                            <% if (cate) { %><h4><%- esc(cate) %></h4><span class="bookshelf-gallery-dot"></span><% } %>
+                            <span><%- date(post.date, 'YYYY-MM-DD') %></span>
+                        </div>
+                    </div>
+                </li>
+                <% }); %>
+            </ul>
+        </div>
+    </div>
+</div>

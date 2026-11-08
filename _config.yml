@@ -41,20 +41,24 @@ description: ""                     # 描述 Description（已废弃 → seo.des
 # 首页设置 - 布局设置  Home page settings / Layout setting
 # （inc/config.php home_layout，sorter 控件：
 #   WP 中 enabled/disabled 两个容器，此处用数组顺序表示显示顺序）
-# 白名单与 index.php 一致：hot / last / links / notices / slider
+# 白名单：hot / last / links / notices / slider / guide / gallery / guide_cards
 # 说明：
 #   显示顺序 = 这里的顺序（没列出的板块按 sections 的书写顺序排在后面）
 #   显示开关 = sections.<板块>.show
 #   —— 改动这里立刻反映到首页；漏写一个板块也不会让它消失，
 #      只是排到最后，想隐藏请用 sections 的 show。
+# ⚠ 注意：只要这里列出了某个板块，sections 里该板块的书写位置就不再影响顺序。
+#   想改顺序就改这里；sections 的顺序只在 enabled 为空（或不含该板块）时才起作用。
 # ------------------------------------------------------------
 home_layout:
   enabled:
     - slider                        # Sliders 幻灯片
     - notices                       # Notices 通知公告
     - hot                           # Hot topics 热门文章
-    - guide                         # 精选导读（guide_box，置于最新文章/更新列表上方）
+    - guide                         # 精选导读（guide_box，position: last 时嵌进下面的「最新文章」主栏）
     - last                          # Latest 最新文章（更新列表）
+    - gallery                       # 博客模板（图文墙），分页之后通栏
+    - guide_cards                   # 分类内容（三列图文卡），紧跟图文墙
     - links                         # Links 友情链接
   disabled: []
 
@@ -102,31 +106,123 @@ notice_items:                       # 通知列表（group 控件）
 
 # ------------------------------------------------------------
 # 首页设置 - 精选导读  Featured guide
-# 版式：三列图文索引（分类胶囊 / 日期 / 单行标题 / 两行摘要），
-# 首页板块顺序见文件末尾 sections.guide（顺序即显示位置）。
+# 版式：三列图文索引（分类胶囊 / 日期 / 单行标题 / 两行摘要）。
+# 落位由下面的 position 决定：默认嵌在「最新文章」主栏 .main-widget 内，
+# 压在第一篇文章上方（与文章卡同宽、左缘对齐）；改成 standalone 则单占一行。
+# 首页板块之间的先后顺序仍由文件开头的 home_layout.enabled 决定；
+# 「最新文章」被关掉时，导读会自动回落到独立块，不会跟着消失。
+#
+# 开关有两处，任一关闭都会隐藏整块：
+#   guide_box.enable（下面这一项）—— 板块自己的总开关
+#   sections.guide.show           —— 首页板块的统一开关
 #
 # 数据源（按优先级）：
-#   1. 站点数据文件 source/_data/guide.yml —— 人工精选，推荐
-#      每条只写 post: 文章 slug，标题/日期/分类/摘要/链接自动取；
-#      也可以写 title / desc / link / category 完全手填，不依赖文章。
-#   2. 没有数据文件时：按 category 过滤、按发布日期倒序自动取 count 条；
-#   3. 一条都取不到 → 整块不输出（不会留空白，也不会报错）。
+#   1. 下面的 guide_box.items —— 站内手选，推荐。每条写四项：
+#      分类 category / 标题 title / 时间 date / 简介 desc；
+#      链接按标题自动匹配同名文章，不需要手填。
+#   2. 站点数据文件 source/_data/guide.yml —— 旧数据源，items 为空时才启用。
+#   3. 两者都没有时：按 category 过滤、按发布日期倒序自动取 count 条；
+#   4. 一条都取不到 → 整块不输出（不会留空白，也不会报错）。
 # ------------------------------------------------------------
 guide_box:
   enable: true                      # 总开关
+  position: "last"                  # 落位：last=嵌在「最新文章」主栏里、压在第一篇上方（与文章卡同宽）
+                                    #       standalone=自己占一整行（1200px 通栏）
   title: "精选导读"                 # 板块标题
-  icon: ""                          # 标题图标（Font Awesome 类名，如 fa-solid fa-book-open）；留空不显示
-  count: 6                          # 条数；建议 3 或 6（三列刚好整行）
+  icon: "fa-solid fa-book-open"     # 标题图标（Font Awesome 类名）；留空则不显示图标
+  show_mobile_cate: false           # 手机端（≤767px）是否显示「栏目分类」胶囊；原站手机下每条只留文章标题，默认关
+  count: 6                          # 条数；建议保持 6 的倍数（3 列/2 列都能整行，末尾不会留空格）
   category: []                      # 自动模式的分类过滤（分类名数组，空 = 全部分类）
   show_date: true                   # 显示日期
-  show_desc: true                   # 显示摘要（两行截断；关闭后卡片只留标题）
-  colors:                           # 分类胶囊配色，按条目顺序循环取色
-    - "#1F2EFF"
-    - "#7A5000"
-    - "#8218C3"
-    - "#AE0946"
-    - "#106165"
-    - "#02642E"
+  show_desc: true                   # 显示简介（关闭后卡片只留标题）
+  desc_lines: 3                     # 简介最多显示几行：3 行约 100 字（内嵌两列），改小会截断，改大会撑高板块
+  colors:                           # 分类胶囊 + 序号圆牌配色，按条目顺序循环取色（手机端序号用同色实心圆 + 白字）
+    - "#2563EB"                     # 蓝
+    - "#16A34A"                     # 绿
+    - "#D97706"                     # 橙
+    - "#7C3AED"                     # 紫
+    - "#E5484D"                     # 红
+    - "#0891B2"                     # 青
+
+  # 手动精选条目（推荐数据源）。每条只写四项：
+  #   category 分类名（胶囊文字 + 链接到 /categories/分类名/）
+  #   title    标题
+  #   date     日期 YYYY-MM-DD
+  #   desc     一句话简介
+  # 链接不用写：按标题自动匹配站内同名文章；要指向站外或别的页面，
+  # 再加一行 link: https://... 覆盖即可。标题匹配不到会在 hexo g 时打印警告并跳过。
+  items:
+    - category: "民俗传说"
+      title: "年兽的传说：春节的由来"
+      date: "2026-07-30"
+      desc: "过年为什么要放鞭炮、贴红纸？传说「年」是只怕响怕红的怪兽，每到除夕下山伤人。可翻遍古书，年兽出现得很晚——真正撑起年味的，是桃符、守岁和那顿年夜饭。"
+    - category: "民间故事"
+      title: "老鼠嫁女：正月里那场没有新郎的喜事"
+      date: "2026-08-17"
+      desc: "正月里为什么有「老鼠嫁女」的说法？年画上一队老鼠抬着花轿，吹吹打打，最前头却蹲着一只笑眯眯的大猫。这场荒诞婚事，其实是老辈人对鼠患又恨又怕的委婉表达。"
+    - category: "志怪传说"
+      title: "聊斋故事：城隍"
+      date: "2026-07-12"
+      desc: "《聊斋志异》开篇写的不是狐鬼，而是一场阴间考试。秀才病中被请去赴考，试题只问「一人二人」，中式后授河南城隍，他却为母亲求情延寿九年。蒲松龄为何这样开篇？"
+    - category: "国学经典"
+      title: "国学中歌颂母爱的传统小故事"
+      date: "2026-08-09"
+      desc: "古书里的母亲大多不识字，却把道理讲得比谁都清楚。鳝鱼护子、母鹿断肠，两则短文原文与今译并列——读时心里发沉，读完久久不语，讲给孩子听，也留给自己看。"
+    - category: "俗语俚语"
+      title: "木匠手里无废料的故事"
+      date: "2026-07-11"
+      desc: "一句「木匠手里无废料」，说的是手艺，也说的是看人的眼光。大料做门框，中料做窗，小料砍楔子，连木屑都能烘木取直——四层用料各有去处，看懂的人手里再没有废物。"
+    - category: "稗官野史"
+      title: "东坡肉是谁发明的？苏轼在黄州写过做法"
+      date: "2026-09-03"
+      desc: "黄州、惠州、儋州，越贬越远，他越吃越香。黄州猪肉贱如泥土，苏轼自己开荒种地，写下《猪肉颂》；惠州啃羊蝎子，儋州吃生蚝。三道名菜背后，是半生流放。"
+
+# ------------------------------------------------------------
+# 首页设置 - 博客模板  Gallery
+# （版式照 mirage-gallery：左 25% 竖版门面卡 + 右 73% 三列 × 两行封面墙，
+#   卡片文字压在图片上，分类与日期默认藏在卡片下沿，鼠标悬停才上浮）
+# 落位：排在「最新文章」分页之后、「分类内容」之前，整块通栏；
+#       开关见文件末尾 sections.gallery。样式见 style/bookshelf-gallery.css。
+# ------------------------------------------------------------
+home_gallery:
+  enable: true
+  title: "博客模板"                  # 门面卡左上角胶囊文字；手机端顶部的板块标题也用它
+  icon: "fa-solid fa-images"         # 手机端板块标题图标（桌面端门面卡是纯图片，不显示图标）
+  hero_title: "本站精选"             # 门面卡中间的栏目名，留空不显示
+  hero_desc: "门、灶、井、巷、晒场、屋脊——六篇文章，讲透一座院子里的老规矩。"   # 门面卡描述，最多三行，留空不显示
+  hero_link: "/about/"               # 门面卡点击后去哪
+  hero_image: "/upload/allimg/2026/0901/20260901_01.jpg"   # 门面卡背景图；留空则用主题灰底
+  target: ""                         # 门面卡打开方式：_blank 新窗口；留空当前窗口
+  count: 6                           # 右侧取几条（3 的倍数最整齐）
+  list_category: "随笔杂记"           # 只取这个分类的文章；留空 = 全站最新
+  default_cover: "/images/default-cover.webp"   # 文章没有封面时的兜底图
+
+# ------------------------------------------------------------
+# 首页设置 - 分类调用  Category list
+# （版式照 mirage-cat：一排三张分类卡，各自「分类名 + 更多」标题栏，
+#   下面按日期倒序列该分类最新几篇，日期右浮、标题单行省略）
+# 落位：紧接「博客模板」下方，通栏；开关见 sections.guide_cards。
+#       样式见 style/bookshelf-guide.css。
+# ------------------------------------------------------------
+home_guide_cards:
+  enable: true
+  num: 6                             # 每个分类列几篇（目标站是 6）
+  limit: 0                           # 最多输出几张卡；0 = 不限（分类数决定）
+  more_text: "更多"                   # 标题栏右侧链接文字
+
+  # 循环的分类：按这里写的顺序输出，一行三张。
+  # 每条可只写分类名，也可以加 deco（右上角装饰图，暗色模式自动隐藏）：
+  #   - name: "民俗传说"
+  #     deco: "/images/star_1.webp"
+  # 写成 categories: [] = 自动循环全部分类（按文章数从多到少，
+  # 本站 7 个分类会排成 3 / 3 / 1 三行）。
+  categories:
+    - name: "稗官野史"
+    - name: "民俗传说"
+    - name: "民间故事"
+    - name: "国学经典"
+    - name: "随笔杂记"
+    - name: "俗语俚语"
 
 # ------------------------------------------------------------
 # 首页设置 - 热门文章  Hot topics
@@ -144,8 +240,9 @@ hot_post_ids: ""                    # 文章ID列表 Article ID list（逗号分
 # ------------------------------------------------------------
 posts_ids: []                       # 只显示这些分类下的文章（填分类名，空=全部）—— 在分页前过滤，页码与篇数不会错位
 posts_not_in_ids: []                # 排除这些分类（填分类名）
-posts_auto_load: "1"                # 自动加载：1 开 / 0 关（滚动到底自动追加下一页，会隐藏底部分页条）
-posts_auto_load_limit: "1"          # 自动加载次数：再自动加载几页，0 = 一直加载到最后一页
+posts_auto_load: "0"                # 无限滚动：1 开 / 0 关。关掉后首页固定每页篇数（见下方 posts_per_page），翻页走底部分页条
+posts_auto_load_limit: "1"          # 自动加载次数（仅 posts_auto_load: 1 时有效）：再自动加载几页，0 = 一直加载到最后一页
+posts_per_page: "10"                # 首页每页篇数：一行 10 篇，超出翻页（写 0 则跟随站点 _config.yml 的 per_page）
 full_width: false                   # 全宽 Full width（最新文章模块）
 list_type: "0"                      # 布局 Layout（0 列表 List / 1 卡片 Card）
 vt_columns: "3"                     # 每行列数 Number of rows and columns（2/3/4/5）
@@ -792,8 +889,9 @@ toc_rows_hover: 6                      # 鼠标滑过 / 键盘聚焦时展开到
 #   icon        FontAwesome 图标类名（如 fa-solid fa-fire；留空只显示文字）
 #   num         调用条数（0 = 不限制 / 显示全部）
 #
-# ★ 首页板块的显示顺序 = 下面 5 个首页板块的书写顺序，
-#   想换位置把整段移到别处即可。
+# ★ 首页板块的显示顺序：默认由文件开头的 home_layout.enabled 决定（那里列全了 8 个板块）。
+#   只有在 home_layout.enabled 为空、或没列出某个板块时，这里的书写顺序才会接管。
+#   换句话说：想调首页板块顺序，改 home_layout.enabled，不要只搬这里的段落。
 # ============================================================
 sections:
 
@@ -816,6 +914,12 @@ sections:
   last:                              # 文章列表（含分页）—— 建议保持 true
     show: true
     paged_hide: false
+  gallery:                           # 博客模板（图文墙），内容见 home_gallery
+    show: true
+    paged_hide: true                 # 只在首页显示；想每页都显示改成 false
+  guide_cards:                       # 分类调用（三列分类卡），内容见 home_guide_cards
+    show: true
+    paged_hide: true                 # 只在首页显示
   links:                             # 友情链接（对应 WP links_title）
     show: true
     paged_hide: false

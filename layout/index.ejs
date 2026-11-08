@@ -12,7 +12,7 @@
 /* 首页板块：顺序、开关全部取自 _config.yml 的「板块统一配置」sections
  * （书写顺序 = 显示顺序；show 为总开关；paged_hide 控制翻页后是否保留）。
  * 兼容旧写法：没有 sections 时回落到 WP 原生 home_layout.enabled + home_paged_exclude。 */
-var template_whitelist = ['hot', 'last', 'links', 'notices', 'slider', 'guide'];
+var template_whitelist = ['hot', 'last', 'links', 'notices', 'slider', 'guide', 'gallery', 'guide_cards'];
 
 var current_page = parseInt(page.current || page.page || 1, 10);
 if (isNaN(current_page) || current_page < 1) {
@@ -79,6 +79,23 @@ vt_order = vt_order.filter(function (k) {
     return true;
 });
 
+/* ---- 精选导读落位 ----
+   guide_box.position:
+     last（默认）→ 嵌进「最新文章」的主栏 .main-widget，压在列表第一篇上方，
+                   与文章卡同宽、同一列，左右边缘自动对齐；
+     standalone  → 单独占一整行（1200px 通栏，原版式）。
+   内嵌的前提是 guide 和 last 同时出现过；last 被关掉（或翻页后隐藏）时
+   自动回落成独立块，不会让导读跟着一起消失。 */
+var guide_cfg = vt_get_config('guide_box', {}) || {};
+var guide_position = String(guide_cfg.position || 'last').trim().toLowerCase();
+var guide_inline = (guide_position === 'last' || guide_position === 'inline')
+    && vt_order.indexOf('guide') !== -1
+    && vt_order.indexOf('last') !== -1;
+
+if (guide_inline) {
+    vt_order = vt_order.filter(function (k) { return k !== 'guide'; });
+}
+
 /* 首页此前一个 h1 都没有：幻灯片是配图、板块标题是 div，
  * 搜索引擎只能从 <title> 猜这页讲什么，拿不到「站点叫什么」的正文信号。
  * 视觉上不改设计（页面顶部本来就是一整块幻灯片大图），
@@ -95,9 +112,13 @@ vt_order.forEach(function (k) {
     } else if (k === 'hot') {
         %><%- partial('_partial/home/hot') %><%
     } else if (k === 'last') {
-        %><%- partial('_partial/home/last') %><%
+        %><%- partial('_partial/home/last', { guide_inline: guide_inline }) %><%
     } else if (k === 'guide') {
         %><%- partial('_partial/home/guide') %><%
+    } else if (k === 'gallery') {
+        %><%- partial('_partial/home/gallery') %><%
+    } else if (k === 'guide_cards') {
+        %><%- partial('_partial/home/guide_cards') %><%
     } else if (k === 'links') {
         %><%- partial('_partial/home/links') %><%
     }

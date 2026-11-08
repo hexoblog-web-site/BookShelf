@@ -3,15 +3,19 @@
  * guide.ejs —— 首页「精选导读」板块（栏目式图文索引）
  *
  * 版式参考 itlaoli.com 的 guide-box：三列网格，每格「分类胶囊 + 日期 / 单行标题 / 两行摘要」，
- * 格与格之间用右边框、下边框分隔，最后一行与最后一列不吃边框。
  * 视觉细节按 BookShelf 的变量重写（--vt-bg-color-card / --vt-border-color …），
  * 所以深色模式会自动跟随，不需要单独维护一套夜间样式。
  *
+ * 落位：默认由 last.ejs 以 inline 方式调用，渲染在「最新文章」主栏 .main-widget 内部、
+ * 文章列表第一篇之前（与文章卡同宽、左右边缘对齐，内嵌时降为两列）；
+ * guide_box.position 改成 standalone 时由 index.ejs 直接输出，独占一行 1200px 通栏。
+ *
  * 数据源（按优先级）：
- *   1. 站点数据文件 source/_data/guide.yml —— 人工精选，每条写 post: 文章 slug 即可，
- *      也可以直接写 title / desc / link / category，完全脱离文章手填；
- *   2. 没有数据文件时，按 guide_box.category 过滤、按发布日期倒序自动取 count 条；
- *   3. 一条都取不到 → 整块不输出（不留空白、不报错）。
+ *   1. 主题配置 guide_box.items —— 每条只写 category / title / date / desc 四项，
+ *      link 按标题反查同名文章（也可手写 link / post 覆盖）；
+ *   2. 站点数据文件 source/_data/guide.yml —— 旧数据源，配置没写 items 时才启用；
+ *   3. 两者都没有时，按 guide_box.category 过滤、按发布日期倒序自动取 count 条；
+ *   4. 一条都取不到 → 整块不输出（不留空白、不报错）。
  *
  * 开关：_config.yml 的 guide_box.enable，以及 sections.guide.show / paged_hide。
  */
@@ -25,9 +29,21 @@ if (isNaN(count) || count < 1) count = 6;
 var show_date = cfg.show_date !== false;
 var show_desc = cfg.show_desc !== false;
 
-/* 分类胶囊配色：按条目顺序循环取色。默认沿用原站那组（蓝/棕/紫/玫红/墨绿/深绿），
-   站长想统一成主题色，把 colors 改成 ["#f45d1d"] 之类的单元素数组即可。 */
-var DEFAULT_COLORS = ['#1F2EFF', '#7A5000', '#8218C3', '#AE0946', '#106165', '#02642E'];
+/* 手机端是否保留「栏目分类」胶囊：原站在手机宽度下每条只剩文章标题，
+   分类名不显示。要保留就把 guide_box.show_mobile_cate 改成 true。 */
+var show_mobile_cate = cfg.show_mobile_cate === true;
+
+/* 摘要行数：写完的简介按这个行数截断，同时卡片按这个高度对齐。
+   内嵌两列时一行约 34 字，3 行约 100 字；改小会截断，改大会撑高板块。 */
+var desc_lines = parseInt(cfg.desc_lines, 10);
+if (isNaN(desc_lines) || desc_lines < 1) desc_lines = 3;
+if (desc_lines > 8) desc_lines = 8;
+
+/* 分类胶囊与序号圆底的配色：按条目顺序循环取色。
+   这组是实心鲜亮色（蓝/绿/橙/紫/红/青），序号白字压在上面，
+   一排下来颜色分明又不刺眼。想统一成主题色，把 colors 改成
+   ["#f45d1d"] 这样的单元素数组即可。 */
+var DEFAULT_COLORS = ['#2563EB', '#16A34A', '#D97706', '#7C3AED', '#E5484D', '#0891B2'];
 var colors = (Array.isArray(cfg.colors) && cfg.colors.length) ? cfg.colors : DEFAULT_COLORS;
 
 /* 分类过滤：字符串或数组都吃，支持写成单个分类名 */
@@ -78,48 +94,80 @@ function catLink(name) {
 
 var items = [];
 
-/* ---- 1. 站点数据文件 ---- */
-var data = (site.data && site.data.guide) ? site.data.guide : null;
-/* 兼容两种写法：顶层数组，或 { items: [...] } */
-if (data && !Array.isArray(data) && Array.isArray(data.items)) data = data.items;
-if (Array.isArray(data)) {
-    data.forEach(function (row) {
-        if (!row || typeof row !== 'object') return;
+/* 单条解析：guide_box.items（主题配置）与 source/_data/guide.yml 共用一套规则。
+   常规只写「分类 / 标题 / 时间 / 简介」四项即可：
+   link 不写时按标题反查同名文章，日期和简介不写也取对应文章的。 */
+function addItem(row) {
+    if (!row || typeof row !== 'object') return;
 
-        var post = row.post ? findPost(row.post) : null;
-        if (row.post && !post) return;   // 写了 post 但找不到对应文章，跳过而不是输出空条目
+    var post = row.post ? findPost(row.post) : null;
+    if (row.post && !post) {
+        /* 写错了 slug 不报错会让人以为配置没生效，这里留个生成日志 */
+        console.warn('[guide] 找不到文章「' + row.post + '」，该条已跳过（检查 guide_box.items 或 source/_data/guide.yml）');
+        return;
+    }
 
-        var cats = post ? postCats(post) : [];
-        var catName = row.category || (cats.length ? cats[0].name : '');
+    var cats = post ? postCats(post) : [];
+    var catName = row.category || (cats.length ? cats[0].name : '');
 
-        var title = row.title || (post ? post.title : '');
-        if (!title) return;
+    var title = row.title || (post ? post.title : '');
+    if (!title) return;
 
-        var link = row.link ? url_for(row.link) : (post ? url_for(post.path) : '');
-        if (!link) return;
+    /* 链接优先级：手写 link → post 字段 → 按标题反查文章 */
+    var link = '';
+    if (row.link) {
+        link = url_for(row.link);
+    } else if (post) {
+        link = url_for(post.path);
+    } else {
+        var byTitle = findPost(title);
+        if (byTitle) link = url_for(byTitle.path);
+    }
+    if (!link) {
+        console.warn('[guide]「' + title + '」找不到对应文章、也没写 link，该条已跳过');
+        return;
+    }
 
-        var d = row.date || (post ? post.date : null);
+    /* 日期：手写优先；没写就取同名文章的发布日期 */
+    var d = row.date;
+    if (!d) {
+        var datePost = post || findPost(title);
+        d = datePost ? datePost.date : null;
+    }
 
-        var desc = row.desc;
-        if (desc === undefined || desc === null || desc === '') {
-            desc = post ? vt_get_the_excerpt(post) : '';
-        } else {
-            desc = String(desc).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
-        }
+    var desc = row.desc;
+    if (desc === undefined || desc === null || desc === '') {
+        var descPost = post || findPost(title);
+        desc = descPost ? vt_get_the_excerpt(descPost) : '';
+    } else {
+        desc = String(desc).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+    }
 
-        items.push({
-            category: catName,
-            categoryLink: row.category_link ? url_for(row.category_link) : catLink(catName),
-            date: d,
-            title: title,
-            desc: desc,
-            link: link,
-            target: row.target || ''
-        });
+    items.push({
+        category: catName,
+        categoryLink: row.category_link ? url_for(row.category_link) : catLink(catName),
+        date: d,
+        title: title,
+        desc: desc,
+        link: link,
+        target: row.target || ''
     });
 }
 
-/* ---- 2. 自动模式：按分类 + 日期倒序 ---- */
+/* ---- 1. 主题配置 guide_box.items（默认数据源）---- */
+if (Array.isArray(cfg.items)) {
+    cfg.items.forEach(addItem);
+}
+
+/* ---- 2. 站点数据文件（配置没写 items 时才启用）---- */
+if (!items.length) {
+    var data = (site.data && site.data.guide) ? site.data.guide : null;
+    /* 兼容两种写法：顶层数组，或 { items: [...] } */
+    if (data && !Array.isArray(data) && Array.isArray(data.items)) data = data.items;
+    if (Array.isArray(data)) data.forEach(addItem);
+}
+
+/* ---- 3. 自动模式：按分类 + 日期倒序 ---- */
 if (!items.length) {
     var sorted = all_posts.slice().sort(function (a, b) { return b.date - a.date; });
     sorted.forEach(function (p) {
@@ -148,26 +196,42 @@ items = items.slice(0, count);
 /* 一条都没有：整块不输出 */
 if (!items.length) { return; }
 
+/* 补空位：分隔线是用 .guide-list 的容器底色 + 1px gap 画的，
+   某一行的格子没填满时，空出来的格子会直接露出底色，看起来像缺了一块。
+   这里把条目补到 6 的倍数（3 列 2 列都能整除），补出来的是同色空白卡，看不出来。 */
+var FILL_UNIT = 6;
+var filler_count = (FILL_UNIT - items.length % FILL_UNIT) % FILL_UNIT;
+
 var guide_title = cfg.title || '精选导读';
 var guide_icon  = cfg.icon || '';
+
+/* inline = true：由 last.ejs 调起，嵌在「最新文章」主栏内部，
+   此时不要再套 .main-container（那会重新变成 1200px 通栏），
+   宽度交给外面的 .main-widget，左右边缘与文章卡自动对齐。 */
+var is_inline = (typeof inline !== 'undefined' && inline);
 %>
 
-<div class="main-container">
-    <div class="guide-widget">
+<% if (!is_inline) { %><div class="main-container"><% } %>
+    <div class="guide-widget<%= is_inline ? ' guide-widget-inline' : '' %><%= show_mobile_cate ? '' : ' guide-no-cate-sm' %>" style="--guide-desc-lines: <%= desc_lines %>;">
         <div class="header">
             <div class="title"><%- vt_section_title(guide_title, guide_icon) %></div>
         </div>
         <div class="guide-list">
             <% items.forEach(function (item, i) { %>
-            <article class="guide-inner" style="--guide-cate: <%= colors[i % colors.length] %>;">
+            <%
+              /* 序号 1..n：每条都是实心鲜亮底色 + 白字，颜色逐条不同 */
+              var base = colors[i % colors.length];
+            %>
+            <article class="guide-inner" style="--guide-cate: <%= base %>;">
+                <span class="g-i-num" style="background-color: <%= base %>;"><%= i + 1 %></span>
                 <header class="guide-inner-info">
                     <% if (item.category || show_date) { %>
                     <div class="g-i-top">
                         <% if (item.category) { %>
-                        <span class="g-i-cate"><a href="<%- esc_url(item.categoryLink || '#') %>" target="_blank" rel="noopener"><%- esc_html(item.category) %></a></span>
+                        <span class="g-i-cate"><a href="<%- esc_url(item.categoryLink || '#') %>"><%- esc_html(item.category) %></a></span>
                         <% } %>
                         <% if (show_date && item.date) { %>
-                        <time class="g-i-time" datetime="<%= date(item.date, 'YYYY-MM-DD') %>"><i class="fas fa-clock" aria-hidden="true"></i><%- date(item.date, 'YYYY-MM-DD') %></time>
+                        <time class="g-i-time" datetime="<%= date(item.date, 'YYYY-MM-DD') %>"><i class="fa-solid fa-clock" aria-hidden="true"></i><%- date(item.date, 'YYYY-MM-DD') %></time>
                         <% } %>
                     </div>
                     <% } %>
@@ -178,6 +242,9 @@ var guide_icon  = cfg.icon || '';
                 </header>
             </article>
             <% }); %>
+            <% for (var fi = 0; fi < filler_count; fi++) { %>
+            <div class="guide-inner guide-filler" aria-hidden="true"></div>
+            <% } %>
         </div>
     </div>
-</div>
+<% if (!is_inline) { %></div><% } %>
