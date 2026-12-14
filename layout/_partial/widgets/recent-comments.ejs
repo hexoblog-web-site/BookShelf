@@ -24,7 +24,7 @@ var rcReady = (vt_get_config('comment_provider', 'native') === 'twikoo') && rcTw
      data-empty="<%= esc_attr(rc.empty_text || '暂无评论') %>"
      data-error="<%= esc_attr(rc.error_text || '评论加载失败，请稍后再试') %>">
   <div class="item-headline">
-    <i class="fas fa-comment-dots" aria-hidden="true"></i>
+    <i class="fas fa-comment-dots vt-section-icon" aria-hidden="true"></i>
     <span><%= esc_html(rc.title || '最新评论') %></span>
   </div>
   <div class="aside-list">

@@ -531,15 +531,13 @@ body.dark-mode .user-card {
     box-shadow: 0 2px 12px 0 var(--vt-shadow-color);
 }
 
-/* .item-headline */
+/* .item-headline —— 与主题默认 widget-title 一致：标题 var(--vt-font-size-base)=16px / bold，
+   图标沿用主题 .vt-section-icon(95% / margin-right:6px)，间距不叠加 */
 #card-newest-comments .item-headline {
     padding-bottom: 6px;
-    font-size: 1.2em;
+    font-size: var(--vt-font-size-base);
     font-weight: bold;
     color: var(--vt-text-color);
-}
-#card-newest-comments .item-headline span {
-    margin-left: 6px;
 }
 
 /* .aside-list —— 加载/空/错误占位 */
