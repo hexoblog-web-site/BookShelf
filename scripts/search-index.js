@@ -69,12 +69,19 @@ hexo.extend.generator.register('bookshelf_search_meta', function (locals) {
     var text = plain(post.content || '');
     var excerpt = text.length > 110 ? text.slice(0, 110) + '…' : text;
 
+    // 列表/搜索结果都用 litimg 小图，未生成小图的文章自动回退原封面
+    var thumb = post.cover || post.banner || '';
+    if (thumb) {
+      var thumbHelper = hexo.extend.helper.get('vt_thumb_url');
+      if (thumbHelper) thumb = thumbHelper.call({}, thumb);
+    }
+
     list.push({
       title: post.title || '',
       url: withRoot(post.path),
       date: post.date ? post.date.toISOString() : '',
       author: post.author || '',
-      cover: post.cover ? withRoot(post.cover) : (post.banner ? withRoot(post.banner) : ''),
+      cover: thumb ? withRoot(thumb) : '',
       excerpt: excerpt,
       categories: termList(post.categories),
       tags: termList(post.tags)

@@ -263,6 +263,43 @@ else if (typeof is_page === 'function' && is_page()) seo_desc_max = 120;
 seo_keywords = Array.from(seo_keywords).slice(0, 200).join('');
 seo_description = seoCut(seo_description, seo_desc_max);
 %>
+<%
+/* ============================================================
+ * 薄标签页不参与索引（2026-11-11 标签体检后的止血措施）
+ *
+ * 全站 581 个标签里 514 个只有 1 篇、30 个 2 篇；这些页面用的是
+ * tag.ejs 同一套「banner + 文章卡片列表」，彼此内容高度雷同，且 meta
+ * description 还写着「共 1 篇」，对搜索引擎没有独立价值，却通过
+ * sitemap 被主动提交了 582 条 URL。
+ *
+ * 处理：文章数 ≤ seo.tag_noindex_max（默认 2）的标签页输出
+ *       <meta name="robots" content="noindex,follow">
+ *   - noindex：不再进索引，避免几百个薄页稀释整站质量评价
+ *   - follow ：页面上的文章链接照常传递权重，不影响文章页收录
+ *   - ≥3 篇的 37 个核心标签页保持可索引（如「历史人物轶事」40 篇）
+ *
+ * 配套：站点 _config.yml 的 sitemap.tags 已设 false，标签页不再由
+ * sitemap 主动提交。两者缺一不可 —— 只做 sitemap 会让已收录的薄页
+ * 留在索引里，只做 noindex 又会让 sitemap 出现「已提交但被屏蔽」告警。
+ *
+ * 不要用 robots.txt 的 Disallow: /tags/ 代替：爬虫读不到页面时，
+ * 也读不到这里的 noindex，旧页面反而退不出索引。
+ * ============================================================ */
+var seo_robots = '';
+if (typeof is_tag === 'function' && is_tag()) {
+    var seo_noindex_max = Number(seo_cfg.tag_noindex_max);
+    /* 未配置 / 非法值回落 2；设为 0 可关闭整个策略 */
+    if (!isFinite(seo_noindex_max) || seo_noindex_max < 0) seo_noindex_max = 2;
+    var seo_tag_total = seoTermCount('tags', seoClean(page.tag),
+        (page.posts && page.posts.length) ? page.posts.length : 0);
+    if (seo_noindex_max > 0 && seo_tag_total <= seo_noindex_max) {
+        seo_robots = 'noindex,follow';
+    }
+}
+%>
+<% if (seo_robots) { %>
+    <meta name="robots" content="<%= seo_robots %>">
+<% } %>
     <title><%= seo_page_title %></title>
     <meta name="keywords" content="<%= seo_keywords %>">
     <meta name="description" content="<%= seo_description %>">
@@ -328,9 +365,10 @@ var seo_site_name = String((config && config.title) || '');
     <meta property="og:locale" content="<%= seo_locale %>">
 <% if (seo_is_article) { %>
     <meta property="article:published_time" content="<%= date(page.date, 'YYYY-MM-DDTHH:mm:ssZ') %>">
-<% if (page.updated) { %>
-    <meta property="article:modified_time" content="<%= date(page.updated, 'YYYY-MM-DDTHH:mm:ssZ') %>">
-<% } %>
+<% /* 不输出 article:modified_time：
+     本站 updated_option 为 'mtime'，但实测 Hexo 缓存里的 page.updated
+     会被重新生成刷成构建时刻（如 11-13 19:00），且未来日期的文章会出现
+     「修改时间早于发布时间」。没有可信的内容修改时间，宁缺勿错。 */ %>
 <% (page.categories || []).forEach(function (cat) { %>
     <meta property="article:section" content="<%= cat.name %>">
 <% }); %>
@@ -339,3 +377,85 @@ var seo_site_name = String((config && config.title) || '');
     <meta name="twitter:title" content="<%= seo_page_title %>">
     <meta name="twitter:description" content="<%= seo_description %>">
     <meta name="twitter:image" content="<%- esc_url(seo_og_image) %>">
+<%
+/* ============================================================
+ * 结构化数据 JSON-LD（2026-11-13 补）
+ *
+ * 此前 title / keywords / description / canonical / og / twitter 都齐，
+ * 但全站 0 个 JSON-LD。现在补两项，只在文章页输出：
+ *   BlogPosting    —— 明确"这是一篇文章、谁写的、何时发布/更新、配图是哪张"，
+ *                     是文章类搜索结果与富摘要的基础
+ *   BreadcrumbList —— 首页 > 分类 > 本文，搜索结果里可显示面包屑路径
+ *
+ * 为什么必须限定文章页：分类/标签/归档是列表页，套 BlogPosting 属于
+ * 类型与内容不符，属于结构化数据滥用，反而可能被判低质。
+ *
+ * JSON.stringify 后把 "<" 转成 \u003c，防止标题里出现 </script>
+ * 时提前闭合脚本、破坏整页 HTML。
+ * ============================================================ */
+var ldSafe = function (obj) {
+    return JSON.stringify(obj).replace(/</g, '\\u003c');
+};
+if (seo_is_article) {
+    var ld_cats = (page.categories && typeof page.categories.toArray === 'function')
+        ? page.categories.toArray() : (page.categories || []);
+    var ld_cat_names = ld_cats.map(function (c) { return seoClean(c && c.name); }).filter(Boolean);
+    var ld_cat_first = ld_cats[0] || null;
+    var ld_cat_url = '';
+    if (ld_cat_first && ld_cat_first.path) {
+        try { ld_cat_url = full_url_for(ld_cat_first.path); } catch (e) { ld_cat_url = ''; }
+        if (!ld_cat_url) {
+            ld_cat_url = seoFull('/' + String(ld_cat_first.path).replace(/index\.html$/i, ''));
+        }
+    }
+    var ld_author = seoClean((config && config.author) || '') || seo_site_name;
+    var ld_logo = seoFull('/images/logo.png');
+
+    var ld_post = {
+        '@context': 'https://schema.org',
+        '@type': 'BlogPosting',
+        'mainEntityOfPage': { '@type': 'WebPage', '@id': seo_canonical },
+        'headline': seoClean(page.title).slice(0, 110),
+        'description': seo_description,
+        'image': [seo_og_image],
+        'inLanguage': seo_locale.replace('_', '-'),
+        'datePublished': date(page.date, 'YYYY-MM-DDTHH:mm:ssZ'),
+        /* 不写 dateModified：page.updated 实测会被构建时刻覆盖，
+           未来日期文章还会出现「修改早于发布」，属于不准确的结构化数据。
+           只有 datePublished 来自 front-matter，是可信的。 */
+        'author': { '@type': 'Organization', 'name': ld_author },
+        'publisher': {
+            '@type': 'Organization',
+            'name': seo_site_name,
+            'logo': { '@type': 'ImageObject', 'url': ld_logo }
+        },
+        'keywords': seo_keywords
+    };
+    if (seo_canonical) ld_post.url = seo_canonical;
+    if (ld_cat_names.length) ld_post.articleSection = ld_cat_names;
+
+    var ld_crumbs = [
+        { '@type': 'ListItem', 'position': 1, 'name': seo_site_name, 'item': seoFull('/') }
+    ];
+    if (ld_cat_first && ld_cat_names.length) {
+        ld_crumbs.push({
+            '@type': 'ListItem', 'position': 2,
+            'name': ld_cat_names[0],
+            'item': ld_cat_url || seoFull('/categories/')
+        });
+    }
+    ld_crumbs.push({
+        '@type': 'ListItem', 'position': ld_crumbs.length + 1,
+        'name': seoClean(page.title),
+        'item': seo_canonical || seoFull('/')
+    });
+
+    var ld_breadcrumb = {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        'itemListElement': ld_crumbs
+    };
+%>
+    <script type="application/ld+json"><%- ldSafe(ld_post) %></script>
+    <script type="application/ld+json"><%- ldSafe(ld_breadcrumb) %></script>
+<% } %>

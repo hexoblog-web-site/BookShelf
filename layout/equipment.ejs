@@ -59,7 +59,7 @@ function post_item(post) {
         name: post.title,
         specification: date(post.date, 'YYYY-MM-DD'),
         description: post.description || '',
-        image: post.cover || '',
+        image: post.cover ? vt_thumb_url(post.cover) : '',
         link: post.path
     };
 }

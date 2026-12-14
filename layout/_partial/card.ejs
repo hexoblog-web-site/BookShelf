@@ -20,8 +20,9 @@ var post_id = item._id || item.slug || '';
 var theme_url = url_for('/');
 
 // 缩略图：特色图片 → default（WP 自动回退缩略图逻辑已移除，与原主题一致）
+// 列表只用 litimg 小图（640x360），文章页大图仍用 cover 原图，避免首页下载整张封面
 var has_thumbnail = !!(item.cover || item.banner);
-var thumbnail_url = item.cover || item.banner || '';
+var thumbnail_url = vt_thumb_url(item.cover || item.banner);
 var placeholder_url = url_for('/images/placeholder.svg');
 /* 懒加载关闭时直接输出真实 src，避免图片要等脚本才出现 */
 var lazy_on = vt_bool('lazy_load_enabled', true);
@@ -77,7 +78,12 @@ var default_image = vt_get_config('default_image', '/images/default.jpg');
 
             <%
             var card_tags = item.tags || [];
-            if (card_tags && card_tags.length) {
+            /* 2026-12-10：相关推荐区调用时传 hideTags:true。
+               每张卡片原本带 3 个标签链接，6 张卡片就是 18 个指向 /tags/ 的入口，
+               而 599 个标签页里 548 个已是 noindex——这些链接只消耗抓取预算，
+               不带来任何收录价值。首页/列表页不传此参数，保持原样。 */
+            var card_hide_tags = (typeof hideTags !== 'undefined') && hideTags;
+            if (!card_hide_tags && card_tags && card_tags.length) {
             %>
                 <% card_tags.forEach(function(tag){ %>
                     <% /* 标签前不再放 <i class="fas fa-tags">：图标是 CSS 伪元素画的字形，
@@ -106,15 +112,14 @@ var default_image = vt_get_config('default_image', '/images/default.jpg');
                        这里挂上 data-zan-view + data-zan-key 指向文章路径，
                        由 zan.js 批量查询真实次数并回填 .zan-view-count。
                        容器里已有内容，zan.js 不会重建结构，只覆盖数字。 */ %>
-                <span class="vt-user-post-stat-item" data-zan-view data-zan-key="<%- url_for(item.path) %>" data-zan-label="">
+                <span class="vt-user-post-stat-item">
                     <i class="fas fa-eye"></i>
-                    <span class="zan-view-count"><%= vt_format_view_count(get_post_views(item)) %></span>
+                    <span class="zan-view-count" data-engage-count="pv" data-engage-path="<%- url_for(item.path) %>">0</span>
                 </span>
-                <% /* 点赞数：列表里只读，scope 不是 content 且带 data-zan-read，
-                       zan.js 不会绑点击，只用一次批量查询把数字填进 [data-zan-count]。 */ %>
-                <span class="vt-user-post-stat-item" data-zan data-zan-read data-zan-key="<%- url_for(item.path) %>">
+                <% /* 点赞数：列表里只读，e.js 用一次批量查询把数字填进 [data-engage-count] */ %>
+                <span class="vt-user-post-stat-item">
                     <i class="fas fa-heart"></i>
-                    <span data-zan-count>0</span>
+                    <span data-engage-count="like" data-engage-path="<%- url_for(item.path) %>">0</span>
                 </span>
                 <% /* 评论数：twikoo 的 GET_COMMENTS_COUNT 支持一次问多个地址，
                        由 /js/comment-count.js 汇总批量取回并填进 .vt-comment-count。 */ %>

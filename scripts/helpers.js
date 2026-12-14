@@ -429,9 +429,39 @@ hexo.extend.helper.register('vt_get_custom_avatar_url', function () {
  * Hexo 中 post.cover 或 post.banner 为封面约定字段，回退链一致。
  * ============================================================ */
 hexo.extend.helper.register('vt_get_thumbnail_url', function (post) {
-  if (post && (post.cover || post.banner)) return post.cover || post.banner;
+  if (post && (post.cover || post.banner)) return resolveThumb(post.cover || post.banner);
   var defaultImage = this.vt_get_config('default_image', '');
   return defaultImage ? defaultImage : urlFor(this, '/images/default.jpg');
+});
+
+/* ============================================================
+ * vt_thumb_url(cover) —— 列表缩略图（DedeCMS 的 litimg 惯例）
+ *
+ * 每篇文章在 /upload/litimg/ 下有一张与原图同名、同层级的 640x360 小图：
+ *   /upload/allimg/2026/1117/20261117091000.jpg
+ *   /upload/litimg/2026/1117/20261117091000.jpg
+ * 于是推导只需把路径里的 allimg 换成 litimg，不必维护映射表。
+ *
+ * 2026-11-17 起图片不再进项目目录（不占本地磁盘、不进部署仓库），
+ * 统一由 _tools/push_images.sh 直传服务器，因此这里不再做本地文件探测，
+ * 只做纯路径替换。新文章发布前必须先跑上传脚本，否则卡片会 404。
+ * ============================================================ */
+
+/**
+ * 推导 litimg 小图路径；非 allimg 路径原样返回。
+ * 不依赖视图上下文，供 vt_thumb_url / vt_get_thumbnail_url 共用。
+ */
+function resolveThumb(cover) {
+  if (!cover) return '';
+  var raw = String(cover);
+  var marker = '/upload/allimg/';
+  var at = raw.indexOf(marker);
+  if (at === -1) return raw;
+  return '/upload/litimg/' + raw.slice(at + marker.length);
+}
+
+hexo.extend.helper.register('vt_thumb_url', function (cover) {
+  return resolveThumb(cover);
 });
 
 /* ============================================================

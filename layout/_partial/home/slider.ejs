@@ -47,7 +47,8 @@ var slider_on = slider_items.length > 0 || top_items.length > 0;
                     %>
                     <a class="swiper-slide" href="<%- esc_url(v['link'] || '') %>" <%= target %> >
                         <% if (v['image']) { %>
-                            <img src="<%- url_for(v['image']) %>" alt="">
+                            <%# 轮播是全站首屏最重的图，同样走 litimg（640 宽，约为原图 1/8） %>
+                            <img src="<%- url_for(vt_thumb_url(v['image'])) %>" alt="">
                         <% } %>
                         <% if (v['title']) { %>
                             <div class="slider-title"><%= v['title'] %></div>
@@ -69,7 +70,8 @@ var slider_on = slider_items.length > 0 || top_items.length > 0;
                 %>
                 <a class="item" href="<%- esc_url(v['link'] || '') %>" <%= target %> >
                     <% if (v['image']) { %>
-                        <img src="<%- url_for(v['image']) %>" alt="">
+                        <%# 小方块卡片，用 litimg 缩略图；非 allimg 路径 helper 会原样返回 %>
+                        <img src="<%- url_for(vt_thumb_url(v['image'])) %>" alt="" loading="lazy">
                     <% } %>
                     <div class="title"><%= v['title'] %></div>
                 </a>

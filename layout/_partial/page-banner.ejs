@@ -1,0 +1,39 @@
+<%
+/**
+ * page-banner.ejs —— 页面顶部 Banner（原友链页那块，2026-11-17 挪到朋友圈页）
+ *
+ * 调用：partial('_partial/page-banner', { ban: { ... } })
+ * 所有字段都可省，省了就不输出对应节点：
+ *         title   大标题（h1），不传则不显示
+ *         tips    标题上方的小字，如「以文会友」
+ *         label   左下角一行说明
+ *         btn     右下角胶囊按钮文字，留空不显示按钮
+ *         link    按钮跳转地址，默认 /fcircle/
+ *         bg      背景图，默认 /images/minjian.webp
+ *
+ * 样式：source/style/page-banner.css（links / moments 两页都会加载）
+ * 这里只负责出结构，字段名与顺序跟原来模板里写死的 banner 完全一致，
+ * 换页面时不用改样式。
+ */
+var ban    = (locals && locals.ban) ? locals.ban : {};
+var b_bg   = ban.bg || '/images/minjian.webp';
+var b_tips = ban.tips || '';
+var b_title = ban.title || '';
+var b_label = ban.label || '';
+var b_btn  = ban.btn || '';
+var b_link = ban.link || '/fcircle/';
+%><div class="lk-banner" style="background-image:url('<%- url_for(b_bg) %>')">
+    <div class="lk-banner-inner">
+        <% if (b_tips) { %><div class="lk-banner-tips"><%= b_tips %></div><% } %>
+        <% if (b_title) { %><h1 class="lk-banner-title"><%= b_title %></h1><% } %>
+        <div class="lk-banner-bottom">
+            <span class="lk-banner-label"><%= b_label %></span>
+            <% if (b_btn) { %>
+            <a class="lk-banner-btn" href="<%- url_for(b_link) %>">
+                <i class="fas fa-circle-arrow-right"></i>
+                <span><%= b_btn %></span>
+            </a>
+            <% } %>
+        </div>
+    </div>
+</div>

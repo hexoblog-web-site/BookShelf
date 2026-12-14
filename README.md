@@ -187,6 +187,8 @@ WP 原版 `assets/` 已按需求调整：`css` → `style` 重命名，`style / 
 3. Hexo i18n 以 `.` 为层级分隔符，含点号词条无法命中；主题按 WP 语义覆盖 `__` 助手，从 `languages/zh-CN.yml` 做**完整 msgid 精确匹配**，未命中原样输出英文（与 WP 行为一致）。
 4. WP 版首页 latest 模块和分类页存在**重复 class 属性**（`class="main-container" class="..."`），为保持 100% 还原未修正，浏览器行为与 WP 版一致。
 
+5. 文章页卡片内边距：`style.css` 默认 `15px`，`bookshelf-extra.css` 在 `≥768px` 覆盖为 `34px 64px 38px`（正文列 752px）。2026-11-10 排查发现原覆盖规则用 `:has(> .sider.sider-post)` 判断文章页，但侧栏 DOM 排在文章卡之后，HTML 渐进渲染 / 分块传输时首帧 `:has()` 不成立，先用 15px（正文 850px），等侧栏到达再跳到 64px，肉眼即「刚打开正文很宽、边距很小，一晃又缩回去」。现由 `layout/post.ejs` 给主容器输出静态类 `.post-container`，CSS 的 4 条规则改用 `.main-container.post-container:not([full-width])`，父元素在文章卡出现时已存在，首帧即按 64px 绘制；`:not([full-width])` 保留全宽文章不加大留白的语义。逐帧实测数据见工作区《文章页边距冲突排查-20261110》。
+
 ## 九、验证
 
 - `hexo generate` 全量通过：首页 / 文章 / 独立页 / 分类 / 标签 / 归档 / 404 全部产出，122+ 文件。

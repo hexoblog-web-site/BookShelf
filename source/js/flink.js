@@ -65,10 +65,13 @@
             reorder(listBox, shuffle(listItems));
         }
 
-        /* ② WordPress 遗留结构：保持原来的「一直打乱」 */
+        /* ② WordPress 遗留结构：保持原来的「一直打乱」
+              例外：容器带 data-no-shuffle="true" 时跳过 —— 首页友链要按配置顺序
+              固定排列（自家站群排在前几位），随机化会让这个顺序失效。 */
         var legacyBoxes = document.querySelectorAll('.main-container .link-items, .main-container .links-widget');
         for (var k = 0; k < legacyBoxes.length; k++) {
             var box = legacyBoxes[k];
+            if (box.getAttribute('data-no-shuffle') === 'true') continue;
             var items = ownItems(box, 'link-item');
             if (items.length < 2) continue;
             reorder(box, shuffle(items));

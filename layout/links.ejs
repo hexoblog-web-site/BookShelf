@@ -1,16 +1,18 @@
 <%
 /**
- * links.ejs —— 友情链接页（Butterfly flink 版式移植）
+ * links.ejs —— 友情链接页（Butterfly 5.7.0 flink 版式移植）
  *
- * 对应 Butterfly 5.7.0 的：
+ * 对应 Butterfly 的：
  *   layout/includes/page/flink.pug   （结构）
- *   source/css/_page/flink.styl      （样式）
+ *   source/css/_page/flink.styl      （样式，见 style/links-page.css）
  *   source/_data/link.yml            （数据）
  *
  * 触发方式：source/links/index.md 的 front-matter
  *   layout: links
  *
- * 数据结构（与 Butterfly 完全一致，换主题时 yml 不用改）：
+ * 数据来源（2026-11-17 起）：
+ *   构建时从 https://zan.liublog.cn/api/e/link.json 拉取，本地不再存 link.yml。
+ *   接口输出的结构就是 Butterfly 的 link.yml 结构，所以模板不用改：
  *   - class_name: 分组名（渲染成 h2，可空）
  *     class_desc: 分组说明（可空）
  *     link_list:
@@ -18,6 +20,7 @@
  *         link:    地址
  *         avatar:  头像
  *         descr:   一句话描述
+ *   拉取逻辑见 themes/bookshelf/scripts/flink-remote.js（失败时回退本地缓存）。
  *
  * 与 Butterfly 原版的差异：
  *   1. 原版用 JS 拼接字符串再 insertAdjacentHTML，这里直接在模板里出 HTML，
@@ -31,7 +34,6 @@
  */
 var cfg = vt_get_config('flink', {}) || {};
 
-var data_key   = cfg.data || 'link';                 // source/_data/<data_key>.yml
 var error_img  = cfg.error_img || '/images/link.png';
 var random_on  = cfg.random !== false;
 var columns    = parseInt(cfg.columns, 10) || 3;
@@ -43,7 +45,21 @@ var banner_tips = cfg.banner_tips || '';
 var banner_btn  = cfg.banner_btn || '';
 var banner_link = cfg.banner_link || '/fcircle/';
 
-var flink_data = (site.data && site.data[data_key]) || [];
+/* 页面最底部的友链申请（表单由 zan.liublog.cn 渲染，提交进后台审核） */
+var apply_on    = cfg.apply !== false;
+var apply_title = cfg.apply_title || '申请友链';
+var apply_note  = cfg.apply_note || '';
+
+/* 友链数据：构建时从 zan.liublog.cn/api/e/link.json 拉取，本地不存数据文件。
+   结构与 Butterfly 的 link.yml 完全一致，见 scripts/flink-remote.js。 */
+var flink_data = (typeof vt_flink_data === 'function' ? vt_flink_data() : []) || [];
+
+/* 侧栏（_config.yml 的 flink.sidebar，默认关）：
+   关掉时走 mirage page-links.php 的全宽套路 —— 容器加 full-width，
+   .sider 整块不输出，由 style.css 把主栏从 880 拉到 100%（=1200px）。
+   这样比「先输出再 display:none」少一层 DOM，也不会被 sider-follow.js 抓去粘顶。
+   通栏时卡片列数由 CSS 按 240px 自动排（1200 排 4 个），不再读 columns。 */
+var sidebar_on = cfg.sidebar === true;
 
 /* 统计条数：左下角自动显示「共 N 个站点 · M 个分组」 */
 var total_links = 0, total_groups = 0;
@@ -53,43 +69,63 @@ flink_data.forEach(function (g) {
 });
 var banner_label = cfg.banner_label || ('共 ' + total_links + ' 个站点 · ' + total_groups + ' 个分组');
 
+/* 顶部头像墙（版式参考安知鱼，见 _partial/flink-wall.ejs）：
+   wall_title 里的 {count} 会换成实际友链数，文案在 _config.yml 的 flink 段改。 */
+var wall_on      = cfg.wall !== false;
+var wall_eyebrow = cfg.wall_eyebrow || '友情链接';
+var wall_title   = String(cfg.wall_title || '与 {count} 位博主，互通有无').replace('{count}', total_links);
+
+/* 头像墙要把各分组的站点压成一维列表（分组标题不参与） */
+var wall_links = [];
+flink_data.forEach(function (g) {
+    ((g && g.link_list) || []).forEach(function (item) {
+        if (item && item.name && item.link) wall_links.push(item);
+    });
+});
+
 /* 分组标题做锚点 id：标点符号统一换成短横，和 Butterfly 的 replaceSymbol 一致 */
 function anchor_id(name) {
     return String(name).replace(/[\s\p{P}\p{S}]+/gu, '-').replace(/^-+|-+$/g, '') || 'flink';
 }
 %><%- partial('_partial/header') %>
 
-<div class="main-container page-link page-flink" style="--flink-columns: <%= columns %>">
+<div class="main-container page-link page-flink<%= sidebar_on ? '' : ' full-width' %>" style="--flink-columns: <%= columns %>">
     <div class="main-widget">
 
-        <%# ===== 顶部 Banner：文案/背景见主题 _config.yml 的 flink 段 ===== %>
+        <%# ===== 顶部头像墙：站点数据在构建时内联，无需前端请求 ===== %>
+        <% if (wall_on && wall_links.length) { %>
+        <%- partial('_partial/flink-wall', {
+            links: wall_links,
+            eyebrow: wall_eyebrow,
+            title: wall_title,
+            errorImg: error_img
+        }) %>
+        <% } %>
+
+        <%# ===== 顶部 Banner（当前 _config.yml 里 flink.banner: false，
+                 整块不输出；改回 true 即恢复。结构见 _partial/page-banner.ejs） ===== %>
         <% if (banner_on) { %>
-        <div class="lk-banner" style="background-image:url('<%- url_for(banner_bg) %>')">
-            <div class="lk-banner-inner">
-                <% if (banner_tips) { %><div class="lk-banner-tips"><%= banner_tips %></div><% } %>
-                <h1 class="lk-banner-title"><%= page.title %></h1>
-                <div class="lk-banner-bottom">
-                    <span class="lk-banner-label"><%= banner_label %></span>
-                    <% if (banner_btn) { %>
-                    <a class="lk-banner-btn" href="<%- url_for(banner_link) %>">
-                        <i class="fas fa-circle-arrow-right"></i>
-                        <span><%= banner_btn %></span>
-                    </a>
-                    <% } %>
-                </div>
-            </div>
-        </div>
+        <%- partial('_partial/page-banner', { ban: {
+            title: page.title,
+            tips: banner_tips,
+            label: banner_label,
+            btn: banner_btn,
+            link: banner_link,
+            bg: banner_bg
+        } }) %>
         <% } %>
 
         <div class="article-widget">
-            <% if (!banner_on) { %><h1 class="page-title"><%= page.title %></h1><% } %>
+            <% /* 有 banner 时标题已压在图上；有头像墙时标题在小字里；
+                   两者都没有才单独输出标题，避免重复一个 h1 */ %>
+            <% if (!banner_on && !(wall_on && wall_links.length)) { %><h1 class="page-title"><%= page.title %></h1><% } %>
 
             <div class="flink"<% if (random_on) { %> data-shuffle="true"<% } %>>
                 <% if (!flink_data.length) { %>
                     <div class="flink-empty">
                         <i class="fas fa-link"></i>
-                        <p>还没有添加友链</p>
-                        <p class="flink-empty-tip">在 <code>source/_data/<%= data_key %>.yml</code> 里按 Butterfly 的格式写数据即可</p>
+                        <p>友链数据没拉到</p>
+                        <p class="flink-empty-tip">数据来自 <code>zan.liublog.cn</code>，检查网络后重新生成一次</p>
                     </div>
                 <% } %>
 
@@ -144,14 +180,39 @@ function anchor_id(name) {
                 <% if (page.content) { %>
                 <div class="flink-content"><%- page.content %></div>
                 <% } %>
+
+                <% /* 页面最底部的友链申请：表单由 zan.liublog.cn/e/apply.js 渲染，
+                       提交后进 Beacon 后台待审核，不跳转到任何单独页面。 */ %>
+                <% if (apply_on) { %>
+                <div class="flink-apply-block">
+                    <h2 class="flink-name" id="apply">
+                        <a href="#apply" class="headerlink" title="<%= esc_attr(apply_title) %>"></a>
+                        <%= esc_html(apply_title) %>
+                    </h2>
+                    <% if (apply_note) { %>
+                    <div class="flink-desc"><%= esc_html(apply_note) %></div>
+                    <% } %>
+                    <div class="flink-apply-form"
+                         data-friend-apply
+                         data-title=""
+                         data-note=""></div>
+                </div>
+                <% } %>
             </div>
         </div>
     </div><!-- .main-widget -->
 
+    <% if (sidebar_on) { %>
     <div class="sider">
         <%- partial('_partial/sidebar', {name: 'default-sidebar'}) %>
         <%- vt_theme_ad('ad_sidebar') %>
     </div>
+    <% } %>
 </div>
+
+<% /* 头像墙的交互（随机访问 / 跑马灯保底）：只在本页加载，跟随版本号破缓存 */ %>
+<% if (wall_on && wall_links.length) { %>
+<script type="text/javascript" src="<%- url_for('/js/flink-wall.js') %>?v=<%= config.asset_version || '1' %>" defer></script>
+<% } %>
 
 <%- partial('_partial/footer') %>

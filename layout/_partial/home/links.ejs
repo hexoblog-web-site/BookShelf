@@ -13,7 +13,10 @@ var links = vt_get_config('links_data', []);
     <div class="home-header">
         <%- vt_section_title(vt_get_config('links_title', ''), vt_get_config('links_icon', '')) %>
     </div>
-    <div class="links-widget">
+    <% /* data-no-shuffle：首页友链按 _config.yml links_data 的顺序固定输出，
+           不让 flink.js 打乱 —— 自家站群要稳定排在最前，随机排会时前时后。
+           /links/ 页那几处没有这个属性，仍照旧随机轮换。 */ %>
+    <div class="links-widget" data-no-shuffle="true">
         <% if (links.length) { %>
             <% links.forEach(function(link){ %>
             <div class="link-item">

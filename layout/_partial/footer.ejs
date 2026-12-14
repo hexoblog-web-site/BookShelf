@@ -149,11 +149,26 @@ var i18n = <%- JSON.stringify({
 <script src="<%- sb_zan.js || (sb_zan.server + '/api/js/zan.js') %>" data-server="<%- sb_zan.server %>"<% if (sb_zan.once === false) { %> data-once="false"<% } %> defer></script>
 <% } %>
 
+<% /* Beacon：状态页 / 互动统计 / 友链 / 朋友圈，一个脚本装配全部前台能力。
+       没写任何 data-* 容器时它只做一次浏览上报，不会干扰页面。 */ %>
+<% var sb_beacon = vt_get_config('beacon', {}) || {}; %>
+<% if (sb_beacon.enable && sb_beacon.server) { %>
+<script src="<%- sb_beacon.server %>/e.js" data-server="<%- sb_beacon.server %>" defer></script>
+<% } %>
+
 <% /* 列表卡片的评论数：问 twikoo 要。只支持自建服务（env_id 是 http 地址），
        腾讯云开发环境那种「环境 ID」形式取不到计数端点，直接不加载。 */ %>
 <% var sb_tw = vt_get_config('twikoo', {}) || {}; %>
 <% if (sb_tw.enable && /^https?:\/\//i.test(sb_tw.env_id || '')) { %>
 <script src="<%- url_for('/js/comment-count.js') %>?v=<%= config.asset_version || '1' %>" data-twikoo="<%- sb_tw.env_id %>" defer></script>
+<% } %>
+
+<% /* 最新评论卡片：1:1 复刻 butterfly 的 card-newest-comments。
+       仅当侧栏确实渲染了该卡片且 twikoo 可用时注入，避免无谓请求。 */ %>
+<% var sb_rc = vt_get_config('recent_comments', {}) || {}; %>
+<% var sb_rc_active = (vt_get_config('comment_provider', 'native') === 'twikoo') && sb_tw.enable && /^https?:\/\//i.test(sb_tw.env_id || '') && (function(){ var arr = (vt_get_config('sidebar', {}) || {}); var all = (arr['default-sidebar'] || []).concat(arr['posts-sidebar'] || []); return all.indexOf('recent-comments') !== -1; })(); %>
+<% if (sb_rc_active) { %>
+<script src="<%- url_for('/js/newest-comments.js') %>?v=<%= config.asset_version || '1' %>" data-env="<%- sb_tw.env_id %>" data-js="<%- url_for(sb_tw.js || '/lib/twikoo/twikoo.min.js') %>" defer></script>
 <% } %>
 
 <%_ /* 自定义注入（bottom）：主题 _config.yml 的 inject.bottom。

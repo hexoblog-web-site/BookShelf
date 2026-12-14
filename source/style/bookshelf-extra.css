@@ -157,33 +157,54 @@ body.dark-mode-auto .article-content > p.vt-post-lede {
 /* ============================================================
  * 文章页卡片内边距（不动 .main-widget 布局！）
  *
- * 【调参速查】改完执行 npx hexo generate 刷新页面
- *   .article-widget padding ── 文章卡四边留白；左右 64px = 正文离卡边距离
- *   comments/related/prev-next 的左右值要跟这里保持一致，否则文字左缘不齐
- *   正文列宽 = 880 − 64×2 = 752px，配 17px 字号约 44 字/行
+ * 【调参速查】只改下面 --post-pad 一个数字，改完执行 npx hexo generate
+ *   文章卡 / 推荐 / 评论 / 上下篇共用这个变量，文字左缘永远对齐
+ *   正文列宽 = 880 − pad×2；配 17px 字号约 (880−pad×2)/17 字/行
  *
- * 2026-11 调整：左右 48 → 96 → 64。
- *   48：列宽 784、每行 46 字，明显长于微信读书桌面版（约 35 字）；
- *   96：列宽 688、每行 40 字，行宽合适，但留白占卡片 21.8%，卡片显空；
- *   64：列宽 752、每行 44 字，留白 14.5%，视觉饱满且行宽仍可接受。
- * 主栏 .main-widget 的 880px 仍不动——那是主题原生布局，2026-10-31 试过
- * 压缩主栏宽度，结果与侧栏间距拉大到 120~190px，整页左挤右散，已回退。
+ * 2026-11-10 按「对标微信公众号」收窄：左右 64 → 36px（用户定稿）。
+ *   先试 24px，用户看过效果后定为 36px：24 太贴、64 太大。
+ *   公众号的观感是「文字贴着内容区边、留白很少」：手机端内容区
+ *   375 − 16×2 = 343px（本站手机端 16px padding 早已一致）；
+ *   PC 端阅读页正文列约 677px，卡片内 padding 只有 0~20px，
+ *   大留白放在卡片外。本站卡片是主题原生 880px，所以把卡内
+ *   留白从 64px 收到 36px，卡片立刻饱满，接近公众号的贴边感。
+ *   代价：正文列 752 → 808px，每行 44 → 约 47 字，比公众号 PC
+ *   的 40 字长。若更看重短行，把 --post-pad 调到 48~64 即可，
+ *   或另做「正文列限宽居中」（那样视觉留白会重新变大）。
+ *
+ * 历史：2026-11 曾 48 → 96 → 64。
+ *   48：列宽 784、46 字；96：列宽 688、40 字但卡片显空；
+ *   64：列宽 752、44 字、留白 14.5%，当时为「行宽」拍板。
+ * 主栏 .main-widget 的 880px 仍不动——2026-10-31 试过压缩主栏，
+ * 与侧栏间距拉大到 120~190px，整页左挤右散，已回退。
+ * ============================================================
+ * 2026-11-10 修「首屏闪宽」：原先用 `:has(> .sider.sider-post)`
+ * 判断文章页，但侧栏在 HTML 里排在主栏之后，渐进渲染首帧还没有
+ * 侧栏 → 先用 style.css 的 15px，等侧栏到达再跳到桌面值，
+ * 肉眼就是「打开时很宽、一晃变窄」。现改为 post.ejs 输出静态类
+ * `.post-container`（父元素在文章卡出现时已存在），首帧即按桌面值
+ * 绘制；`:not([full-width])` 保留「全宽文章不加大留白」语义。
  * ============================================================ */
 @media only screen and (min-width: 768px) {
-    /* 卡片四周留白，正文不再顶到卡片边缘 */
-    .main-container:has(> .sider.sider-post) .article-widget {
-        padding: 34px 64px 38px;
+    /* 只改这一个数字，四处内边距同步跟随 */
+    .main-container.post-container:not([full-width]) {
+        --post-pad: 36px;
     }
 
-    /* 评论、推荐、上下篇与文章卡同宽，内边距横向对齐正文（64px） */
-    .main-container:has(> .sider.sider-post) .related-posts-widget,
-    .main-container:has(> .sider.sider-post) .comments-area {
-        padding: 24px 64px 28px;
+    /* 卡片四周留白 */
+    .main-container.post-container:not([full-width]) .article-widget {
+        padding: 34px var(--post-pad, 36px) 38px;
     }
 
-    /* 上一篇 / 下一篇：主题默认只有 10px，文字贴边，这里与正文左缘对齐 */
-    .main-container:has(> .sider.sider-post) .article-prev-next-nav .article-nav {
-        padding: 18px 64px;
+    /* 评论、推荐、上下篇与文章卡同宽，内边距横向对齐正文 */
+    .main-container.post-container:not([full-width]) .related-posts-widget,
+    .main-container.post-container:not([full-width]) .comments-area {
+        padding: 24px var(--post-pad, 36px) 28px;
+    }
+
+    /* 上一篇 / 下一篇：主题默认只有 10px，文字贴边 */
+    .main-container.post-container:not([full-width]) .article-prev-next-nav .article-nav {
+        padding: 18px var(--post-pad, 36px);
     }
 }
 
@@ -287,18 +308,47 @@ body.dark-mode-auto .content-style {
     letter-spacing: 0.3px;
 }
 
-/* 图片：公众号默认满宽、无边框、不加圆角，上下留白 20px */
+/* 图片：公众号式满宽、无边框、不加圆角。
+ *
+ * 【调参速查】只改 --vt-img-gap 一个数字，改完执行 npx hexo generate
+ *   桌面 12px / 手机 10px（在下面 @media max-width:767px 段覆盖）
+ *
+ * 2026-11-13 修「图与上下文字离得太远」（用户截图反馈）：
+ *   原写法有两份留白——img 自身 margin 20px，包裹图片的 <p> 又是
+ *   margin 20px（Markdown 的 ![]() 会渲染成 <p><img></p>），实测
+ *   段落→图片 40px、图底→紧随的 h2 58px（20 + h2 的 1.9em=38px），
+ *   上下还不对称。现把图片段的 margin 归零，留白只由 img 一处控制；
+ *   图后紧跟章节标题时把 h2 上边距从 1.9em 收到 0.7em，避免再叠出
+ *   一道大沟。改后：图上方 12px、图底→h2 约 27px、图底→段落约 28px。
+ *   2026-11-13 二次收紧：用户反馈「段距还是没有变化」，查到两个原因——
+ *     ① 本文件在 header.ejs 里原本没带版本号，浏览器一直用缓存的旧 CSS
+ *        （旧值 20+20+38 ≈ 58~78px），所以改了等于没改；现已跟随 asset_version。
+ *     ② 36px 相对旧值变化不够显眼，故再收一档：桌面 27px / 手机 23px。
+ *
+ * 注意：配图本身按「大量留白」生成，画面主体偏下，图内浅色空白约
+ * 80~100px，那属于画面构图，不是 CSS 能收掉的间距。 */
+.content-style {
+    --vt-img-gap: 12px;
+}
+
 .content-style img {
     display: block;
     max-width: 100%;
     height: auto;
-    margin: 20px auto;
+    margin: var(--vt-img-gap, 12px) auto;
     border-radius: 0;
     border: 0;
 }
 
+/* 图片段的上下留白统一交给 img，避免双份 40px */
 .content-style p:has(> img:only-child) {
-    margin: 20px 0;
+    margin: 0;
+}
+
+/* 图后紧跟章节标题：38px 太夸张 → 24px 仍显空 → 收至 15px（22px × 0.7em）。
+   加上 img 的 12px 下边距，图底到标题净距约 27px。 */
+.content-style p:has(> img:only-child) + h2 {
+    margin-top: 0.7em;
 }
 
 /* 引用块：左侧细竖线，去掉灰底与引号图标，避免和导语块撞脸
@@ -439,6 +489,7 @@ body.dark-mode-auto .content-style blockquote {
         font-size: 16px;
         line-height: 1.85;
         letter-spacing: .5px;
+        --vt-img-gap: 10px;
     }
 
     /* 与桌面同比例：16px 字号 → 15.2px，段间白 ≈28.7px ≈ 一行高（29.6px） */
@@ -456,8 +507,10 @@ body.dark-mode-auto .content-style blockquote {
         height: 3px;
     }
 
-    .content-style img {
-        margin: 18px auto;
+    /* 图片留白由 --vt-img-gap 统一控制（手机 10px）；
+       图后紧跟章节标题时同样收紧：10 + 12.6 = 约 23px */
+    .content-style p:has(> img:only-child) + h2 {
+        margin-top: 0.7em;
     }
 }
 
@@ -569,40 +622,52 @@ body.dark-mode-auto .article-box .meta-item.category a.category-meta-item {
     top: auto;
 }
 
-/* 首页 / 分类 / 标签等列表页的侧栏：整列一起跟着页面走。
-   原主题 style.css 里 .sider > div:last-child 是 sticky，只在最后一块（文章标签）
-   上生效 —— 副作用是滚到下面只剩一张卡挂在视口里。
-   这里改成「整列粘住」：所有小工具作为一块跟着页面往下走，列比视口高时
-   在列内部滚动，滚到哪都能看到侧栏，不会把下半截内容裁掉。 */
+/* 首页 / 分类 / 标签等列表页的侧栏
+ * 2026-11-14 修「侧边栏总是被吞掉一部分」+ 列内细滚动条：
+ *   原先「整列 sticky + max-height:calc(100vh - 40px) + overflow-y:auto」，
+ *   侧栏内容被锁成一屏，下半截只能在列内滚 —— 细滚动条和「被吞掉」同源。
+ *   先回到普通流（下面第一段），全部内容随页面滚动自然露出，不裁剪。
+ * 2026-11-14 二次调整「侧边栏没有跟随滚动」：
+ *   /js/sider-follow.js 量出侧栏内容自然高、算出负 top 后加 .sider-follow，
+ *   才启用整列 sticky（下面第二段）：整列先随页面滚，到底部对齐视口再钉住。
+ *   JS 未加载 / 窄屏时保留第一段普通流兜底，不会重新吞掉内容。
+ * 文章页 .sider-post 是另一套：由 .vt-toc-aside 目录粘顶负责，不受此段影响。 */
 @media only screen and (min-width: 768px) {
+    /* 兜底：普通流，无 max-height / 无 overflow / 无内部滚动条 */
     .main-container > .sider:not(.sider-post) {
-        align-self: flex-start;
-        position: sticky;
-        top: 20px;
-        max-height: calc(100vh - 40px);
-        overflow-y: auto;
-        overflow-x: hidden;
-        /* 列内滚到底后继续滚页面，不把滚轮锁在侧栏里 */
-        overscroll-behavior-y: auto;
-        scrollbar-width: thin;
-        scrollbar-color: var(--vt-border-color) transparent;
+        align-self: auto;
+        position: static;
+        top: auto;
+        max-height: none;
+        overflow: visible;
+        overscroll-behavior: auto;
+        scrollbar-width: auto;
+        scrollbar-color: auto;
     }
 
-    /* 细滚动条：不占主体宽度，暗色下也不会冒出一条亮轨 */
+    /* 显式关掉原先画在列上的 5px 细滚动条，
+       避免个别浏览器在 overflow:visible 后仍保留滚动条轨道 */
     .main-container > .sider:not(.sider-post)::-webkit-scrollbar {
-        width: 5px;
+        display: none;
+        width: 0;
     }
 
-    .main-container > .sider:not(.sider-post)::-webkit-scrollbar-thumb {
-        background-color: var(--vt-border-color);
-        border-radius: 3px;
+    /* 整列跟随：由 sider-follow.js 加类启用（渐进增强）。
+       align-self:flex-start 让侧栏恢复「内容自然高」（主容器默认 stretch
+       会把它拉成主栏那么高，sticky 就没有可移动余量）；
+       top 取 CSS 变量，值 = min(20px, 100vh - 侧栏自然高 - 20px)。
+       侧栏高于视口时该值为负：整列先随页面滚、底部对齐视口后再钉住，
+       所有模块仍能靠页面滚动看全，不裁剪、不产生内部滚动条。 */
+    .main-container > .sider.sider-follow:not(.sider-post) {
+        position: sticky;
+        align-self: flex-start;
+        top: var(--sider-follow-top, 20px);
+        max-height: none;
+        overflow: visible;
     }
 
-    .main-container > .sider:not(.sider-post)::-webkit-scrollbar-track {
-        background: transparent;
-    }
-
-    /* 列本身已经粘住，里面最后一块再 sticky 会叠在一起 */
+    /* 原主题 style.css 里 .sider > div:last-child 是 sticky；
+       整列已 sticky 时必须解除，避免「列 + 最后一块」两层粘顶叠在一起 */
     .sider:not(.sider-post) > div:last-child {
         position: static;
         top: auto;
@@ -1552,5 +1617,36 @@ body.dark-mode .twikoo .tk-comments-container > .tk-comment {
     .header.pc .pc-nav li {
         padding: 0 10px;
         min-width: 0;
+    }
+}
+
+/* 归档 / 分类 / 标签 / 搜索页的 Banner：在 src/banner.css 与 style.css 里，
+   >=900px 时被钉死 width:1200px，1000px 视口实测横向溢出 200px。
+   2026-11-14 改为流式并保留 1200px 上限（原先在 custom.css 试验，现正式落地）。 */
+@media only screen and (min-width: 900px) and (max-width: 1239px) {
+    .banner .banner-container {
+        width: 100%;
+        max-width: 1200px;
+        padding-left: 8px;
+        padding-right: 8px;
+        box-sizing: border-box;
+    }
+}
+
+/* ============================================================
+ * /fcircle/ 朋友圈页（layout: moments）通栏后的收尾
+ *
+ * 2026-11-17：该页隐藏侧栏，容器变成 .page-moments.full-width（主栏 880 → 1200）。
+ * 卡片墙由 e.js 注入的 .bmfc-grid 负责，桌面端是 auto-fill/minmax(268px)，
+ * 宽屏会自动多排一列，不用改。
+ *
+ * 唯一要补的是手机端：e.js 在 ≤520px 写的是 grid-template-columns:1fr，
+ * 1fr 的最小值取 auto，会被卡片里 nowrap 的标题撑到 ~590px，
+ * 于是面板右侧被裁掉一截（实测外层 342px、内层 scrollWidth 592px）。
+ * 把轨道最小值改成 0 即可让标题按原本设定的省略号收尾，不动模块本身。
+ * ============================================================ */
+@media (max-width: 520px) {
+    .page-moments .bmfc-grid {
+        grid-template-columns: minmax(0, 1fr);
     }
 }

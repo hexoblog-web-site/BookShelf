@@ -44,8 +44,10 @@ var current_url = config.url + (path || '');
     <% /* 品牌图标（fa-github / fa-weixin 等 fab 类），站长名片与后续功能会用到 */ %>
     <link rel="stylesheet" type="text/css" href="<%- url_for('/lib/fontawesome/css/brands.min.css') %>">
     <link rel="stylesheet" type="text/css" href="<%- url_for('/lib/swiper/swiper-bundle.min.css') %>">
-    <% /* 新增功能样式（板块标题图标间距），置于原主题样式之后 */ %>
-    <link rel="stylesheet" type="text/css" href="<%- url_for('/style/bookshelf-extra.css') %>">
+    <% /* 正文排版样式（段距 / 图片间距 / 卡片内边距），置于原主题样式之后。
+           必须跟随 asset_version 破缓存：此前无版本号，改完 CSS 后浏览器
+           仍用旧文件，表现为「段距怎么改都没变化」。 */ %>
+    <link rel="stylesheet" type="text/css" href="<%- url_for('/style/bookshelf-extra.css') %>?v=<%= config.asset_version || '1' %>">
     <% /* 首页精选导读：三列网格，仅首页用，跟随 asset_version 破缓存 */ %>
     <% if (is_home() && vt_bool('guide_box.enable', true)) { %>
     <link rel="stylesheet" type="text/css" href="<%- url_for('/style/guide-box.css') %>?v=<%= config.asset_version || '1' %>">
@@ -65,7 +67,11 @@ var current_url = config.url + (path || '');
     <link rel="stylesheet" type="text/css" href="<%- url_for('/style/user-card.css') %>">
     <% /* /links/ 友链页（Butterfly flink 版式），只有该页用得上，按需加载 */ %>
     <% if (page && page.layout === 'links') { %>
-    <link rel="stylesheet" type="text/css" href="<%- url_for('/style/links-page.css') %>">
+    <link rel="stylesheet" type="text/css" href="<%- url_for('/style/links-page.css') %>?v=<%= config.asset_version || '1' %>">
+    <% } %>
+    <% /* 顶部 Banner：友链页与朋友圈页共用同一套版式（见 _partial/page-banner.ejs） */ %>
+    <% if (page && (page.layout === 'links' || page.layout === 'moments')) { %>
+    <link rel="stylesheet" type="text/css" href="<%- url_for('/style/page-banner.css') %>?v=<%= config.asset_version || '1' %>">
     <% } %>
     <% /* /fcircle/ 朋友圈页，只有该页用得上，按需加载 */ %>
     <% if (page && page.layout === 'fcircle') { %>

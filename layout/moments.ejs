@@ -1,0 +1,72 @@
+<%
+/**
+ * moments.ejs —— 朋友圈（Beacon 版）
+ *
+ * 与 fcircle.ejs 的区别：数据不再来自 hexo-circle-of-friends 的 fcircle.json，
+ * 而是由 zan.liublog.cn 的 /api/e/moments.json 提供，前端由 e.js 自动装配。
+ *
+ * 触发：source/fcircle/index.md 的 front-matter 写 layout: moments
+ * 回退：把 layout 改回 fcircle 即可恢复原版（fcircle.ejs 未改动）
+ *
+ * 容器参数：
+ *   data-per    每个友链取几篇（默认 3）
+ *   data-limit  最多渲染几张卡（默认 30）
+ */
+var cfg = vt_get_config('beacon', {}) || {};
+var bm_per   = parseInt(cfg.moments_per, 10) || 3;
+var bm_limit = parseInt(cfg.moments_limit, 10) || 30;
+
+/* 侧栏（_config.yml 的 beacon.moments_sidebar，默认关）：
+   关掉时和友链页同一套路 —— 容器加 full-width、不输出 .sider，
+   主栏从 880 拉到 100%，卡片墙按 minmax(268px) 自动多排一列。 */
+var sidebar_on = cfg.moments_sidebar === true;
+
+/* 顶部 Banner（2026-11-17 从友链页搬过来，字段与版式原样保留）：
+   背景图、小字、左下说明、右下按钮都可单独配；没写的字段自动回落到
+   flink 段的老 banner 配置，所以两页看起来是同一块东西。 */
+var flinkCfg  = vt_get_config('flink', {}) || {};
+var banner_on = cfg.moments_banner !== false;
+var banner_bg = cfg.moments_banner_bg || flinkCfg.banner_bg || '/images/minjian.webp';
+var banner_tips = cfg.moments_banner_tips || flinkCfg.banner_tips || '';
+var banner_label = cfg.moments_banner_label || '';
+var banner_btn = cfg.moments_banner_btn || '去友链页';
+var banner_link = cfg.moments_banner_link || '/links/';
+%><%- partial('_partial/header') %>
+
+<div class="main-container page-moments<%= sidebar_on ? '' : ' full-width' %>">
+    <div class="main-widget">
+
+        <%# ===== 顶部 Banner：版式同原友链页，见 _partial/page-banner.ejs ===== %>
+        <% if (banner_on) { %>
+        <%- partial('_partial/page-banner', { ban: {
+            title: page.title,
+            tips: banner_tips,
+            label: banner_label,
+            btn: banner_btn,
+            link: banner_link,
+            bg: banner_bg
+        } }) %>
+        <% } %>
+
+        <div class="article-widget">
+            <% /* 有 banner 时标题已经压在图上，别再重复一个 h1 */ %>
+            <% if (!banner_on) { %><h1 class="page-title"><%= page.title %></h1><% } %>
+
+            <% if (page.content) { %>
+            <div class="bm-moments-intro"><%- page.content %></div>
+            <% } %>
+
+            <%# 这一行就够：e.js 会自动发现 [data-moments] 并渲染钓鱼区 + 卡片墙 %>
+            <div data-moments data-per="<%= bm_per %>" data-limit="<%= bm_limit %>"></div>
+        </div>
+    </div>
+
+    <% if (sidebar_on) { %>
+    <div class="sider">
+        <%- partial('_partial/sidebar', {name: 'default-sidebar'}) %>
+        <%- vt_theme_ad('ad_sidebar') %>
+    </div>
+    <% } %>
+</div>
+
+<%- partial('_partial/footer') %>

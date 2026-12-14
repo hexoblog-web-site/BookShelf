@@ -53,6 +53,7 @@ function vt_tag_seed(str) {
                        .toFixed(1);
         %>
             <a href="<%- esc_url(url_for(tag.path)) %>" class="tag-item"
+               rel="nofollow"
                style="--vt-tag-h: <%= hue %>; --vt-tag-s: <%= sat %>%; --vt-tag-size: <%= size %>px;"
                title="<%- esc_html(tag.name) %>（<%= tag.length %> 篇）">
                 <span>#</span><%- esc_html(tag.name) %>

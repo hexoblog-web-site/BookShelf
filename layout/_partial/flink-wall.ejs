@@ -1,0 +1,93 @@
+<%
+/**
+ * flink-wall.ejs —— 友链页顶部「头像墙」
+ *
+ * 版式参考安知鱼（anheyu）友链页的 flink_top 区块：
+ *   左边小字 + 渐变大标题，右边两个按钮，下方两行圆形头像横向循环滚动。
+ * 这里按本站的做法重写：
+ *   · 数据是构建时从 zan.liublog.cn 拉下来的，模板直接出 HTML，不靠前端请求；
+ *   · 头像墙是纯 CSS 动画（duplicate 一份做无缝循环），滚动/悬停都不掉帧；
+ *   · 手机上关掉动画、允许手指横向滑动（见 flink-wall.js 的保底判断）；
+ *   · 颜色全部走主题变量，暗色模式自动跟随，不写死深色底。
+ *
+ * 参数（由 links.ejs 传入）：
+ *   links     一维友链数组 [{name, link, avatar, descr}]
+ *   eyebrow   小字，默认「友情链接」
+ *   title     渐变大标题，{count} 已在 links.ejs 里替换过
+ *   errorImg  头像加载失败兜底
+ */
+var list = links || [];
+var err  = errorImg || '/images/link.png';
+
+/* 两行一组：第 1、3、5… 个在上，第 2、4、6… 个在下，和参考页一致 */
+var pairs = [];
+for (var i = 0; i < list.length; i += 2) {
+    pairs.push([list[i], list[i + 1] || null]);
+}
+
+/* 头像挂了时的兜底：用站点名首字 + 由名字算出的固定颜色画一个圆，
+   比清一色的「链条」占位图干净（外链头像 404 / 防盗链都挺常见）。 */
+function hueOf(name) {
+    var h = 0;
+    for (var k = 0; k < name.length; k++) {
+        h = (h * 31 + name.charCodeAt(k)) % 360;
+    }
+    return h;
+}
+%>
+<section class="flink-wall">
+    <div class="flink-wall-head">
+        <div class="flink-wall-copy">
+            <% /* 小字就是本页的 h1，既保留页面标题语义，也贴合参考版的排版 */ %>
+            <h1 class="flink-wall-eyebrow"><%= esc_html(eyebrow) %></h1>
+            <p class="flink-wall-title"><%= esc_html(title) %></p>
+        </div>
+
+        <div class="flink-wall-actions">
+            <% /* 随机访问：从墙上已有的链接里抽一个，脚本见 /js/flink-wall.js */ %>
+            <button class="flink-wall-btn" type="button" data-flink-random>
+                <i class="fa-solid fa-shuffle" aria-hidden="true"></i>
+                <span>随机访问</span>
+            </button>
+            <a class="flink-wall-btn flink-wall-btn--primary" href="#apply">
+                <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+                <span>申请友链</span>
+            </a>
+        </div>
+    </div>
+
+    <div class="flink-wall-viewport">
+        <% /* 两份完全相同的内容：动画走到 -50% 时刚好接上，形成无缝循环。
+              第二份对读屏隐藏，避免同一批站点被念两遍。 */ %>
+        <div class="flink-wall-track">
+            <% [0, 1].forEach(function (copy) { %>
+            <div class="flink-wall-set"<% if (copy) { %> aria-hidden="true"<% } %>>
+                <% pairs.forEach(function (pair) { %>
+                <div class="flink-wall-pair">
+                    <% pair.forEach(function (item) {
+                        if (!item) return;
+                        var avatar = item.avatar || err;
+                        var name   = item.name || '';
+                    %>
+                    <a class="flink-wall-icon"
+                       href="<%- esc_url(item.link) %>"
+                       title="<%= esc_attr(name) %>"
+                       target="_blank"
+                       rel="noopener nofollow">
+                        <img src="<%- esc_url(url_for(avatar)) %>"
+                             alt="<%= esc_attr(name) %>"
+                             referrerpolicy="no-referrer"
+                             onerror="this.onerror=null;this.style.display='none';this.nextElementSibling.style.display='flex'">
+                        <span class="flink-wall-initial"
+                              style="background-color:hsl(<%= hueOf(name) %>, 52%, 62%)"
+                              aria-hidden="true"><%= esc_html(name.slice(0, 1)) %></span>
+                        <span class="flink-wall-name"><%= esc_html(name) %></span>
+                    </a>
+                    <% }); %>
+                </div>
+                <% }); %>
+            </div>
+            <% }); %>
+        </div>
+    </div>
+</section>

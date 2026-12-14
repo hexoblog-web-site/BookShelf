@@ -92,7 +92,8 @@ function cateOf(p) {
         <div class="bookshelf-gallery-list">
             <ul>
                 <% listPosts.forEach(function (post) {
-                    var cover = coverOf(post) ? url_for(coverOf(post)) : fallbackCover;
+                    var rawCover = coverOf(post);
+                    var cover = rawCover ? url_for(vt_thumb_url(rawCover)) : fallbackCover;
                     var cate = cateOf(post);
                 %>
                 <li>

@@ -26,6 +26,9 @@ var vt_author_id = page.author || config.author || '';
 // 点赞（zan）：配置见 _config.yml 的 zan 块，写法与 twikoo 一致
 var zan_cfg = vt_get_config('zan', {}) || {};
 var zan_on = !!(zan_cfg.enable && zan_cfg.server);
+/* Beacon：点赞按钮改由 e.js 接管（data-engage），旧 Glue 已下线 */
+var bm_cfg = vt_get_config('beacon', {}) || {};
+var bm_on = !!(bm_cfg.enable && bm_cfg.server);
 
 // 为未登录用户生成唯一标识（WP: 'ip_' . md5($ip . $HTTP_USER_AGENT)，后端逻辑，静态站不适用）
 // $existing 查询 → 静态站恒无记录
@@ -75,7 +78,11 @@ var read_minutes = Math.max(1, Math.round(word_count / 400));
     </div>
 <% } %>
 
-<div class="main-container" <%= full_width_attribute %> >
+<% /* post-container：给文章页主容器一个静态标识，供 bookshelf-extra.css 定位卡片内边距。
+         不用 :has(> .sider.sider-post) 判断——侧栏排在主栏之后，HTML 分块/渐进渲染时
+         首帧还没有侧栏，padding 会先用主题默认 15px，等侧栏到达再跳到 64px，
+         表现为「刚打开正文很宽、边距很小，一晃又缩回去」。 */ %>
+<div class="main-container post-container" <%= full_width_attribute %> >
     <div class="main-widget">
         <div class="article-widget">
             <h1 class="article-title">
@@ -100,6 +107,15 @@ var read_minutes = Math.max(1, Math.round(word_count / 400));
                     </a>
                     <% }); %>
                 </div>
+
+                <% /* Beacon 阅读数：e.js 一次批量查询填进 [data-engage-count="pv"] */ %>
+                <% if (bm_on) { %>
+                <div class="meta-item hit-conuter">
+                    <i class="fa-solid fa-eye"></i>
+                    <span data-engage-count="pv" data-engage-path="<%- url_for(page.path) %>">0</span>
+                    <span>次阅读</span>
+                </div>
+                <% } %>
 
                 <% /* 阅读次数：开关与接口全在 _config.yml 的 post_views 节。
                        关闭（或 provider: static）时只认 front-matter 的 views，
@@ -176,10 +192,10 @@ var read_minutes = Math.max(1, Math.round(word_count / 400));
             </div>
 
             <div class="content-action">
-                <div class="widget-action like"<% if (zan_on) { %> data-zan data-zan-scope="content"<% if (zan_cfg.path) { %> data-zan-key="<%= zan_cfg.path %>"<% } %><% } %>>
+                <div class="widget-action like"<% if (bm_on) { %> data-engage="like" data-engage-path="<%- url_for(page.path) %>"<% } %>>
                     <i class="fa-solid fa-heart"></i>
                     <span><%= esc_html(__('Like')) %></span>
-                    <span class='number'<% if (zan_on) { %> data-zan-count<% } %>>0</span>
+                    <span class='number'<% if (bm_on) { %> data-engage-count="like" data-engage-path="<%- url_for(page.path) %>"<% } %>>0</span>
                 </div>
 
                 <div class="widget-action star <%= is_star ? ' active' : '' %>">
@@ -268,15 +284,18 @@ var read_minutes = Math.max(1, Math.round(word_count / 400));
                            tagList.some(function (t) { return related_tag_names.indexOf(t.name) !== -1; });
                 });
 
-                // orderby => 'rand'（生成期随机打乱后取 6 篇）
+                // 2026-12-10：6 篇 → 5 篇。文章页原有 27 个站内链接，其中相关推荐
+                // 一张卡片就带「标题 + 分类 + 3 个标签」，6 张卡片的标签链接合计 18 个，
+                // 全部指向 noindex 的薄标签页。压到 5 篇并隐藏卡片标签后，
+                // 文章页站内链接降到 9 个左右，权重集中到真正该推的文章上。
                 related_posts.sort(function () { return Math.random() - 0.5; });
-                related_posts = related_posts.slice(0, 6);
+                related_posts = related_posts.slice(0, 5);
                 %>
                 <% if (related_posts.length) { %>
                     <div class="related-posts-list">
                         <% related_posts.forEach(function(p){ %>
-                            <!-- 使用 templates/card.php 模板显示相关文章 -->
-                            <%- partial('_partial/card', {post: p}) %>
+                            <!-- 使用 templates/card.php 模板显示相关文章；hideTags 见 card.ejs 注释 -->
+                            <%- partial('_partial/card', {post: p, hideTags: true}) %>
                         <% }); %>
                     </div>
                 <% } else { %>

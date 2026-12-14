@@ -1,38 +1,34 @@
 <%
 /**
- * recent-comments.ejs ← inc/widget.php CommentsWidget::widget()（1:1 转写）
+ * recent-comments.ejs —— 1:1 复刻 butterfly 主题的「最新评论」卡片
  *
- * WP: get_comments(array('number' => 5, 'status' => 'approve', 'type' => 'comment'))
- * 静态站无评论数据，固定输出空列表（结构与类名完整保留）。
+ * 参考：butterfly/layout/includes/widget/card_newest_comment.pug
+ * 结构、class、图标与 butterfly 一致（card-widget#card-newest-comments /
+ * item-headline / aside-list），CSS 见 style/style.css 的 #card-newest-comments 段。
+ *
+ * 静态站拿不到评论数据：DOM 里只放标题 + 一个 aside-list 占位，
+ * 由 /js/newest-comments.js 调 twikoo.getRecentComments 在浏览器端注入真实评论。
+ * 主题配置：recent_comments（title / limit / avatar / storage / loading_text /
+ * empty_text / error_text）。Twikoo 未启用时整块不渲染。
  */
-var title = __('Comments');
-var comments_per_page = 5;
-var comments = [];
+var rc = vt_get_config('recent_comments', {}) || {};
+var rcTw = vt_get_config('twikoo', {}) || {};
+var rcReady = (vt_get_config('comment_provider', 'native') === 'twikoo') && rcTw.enable && /^https?:\/\//i.test(rcTw.env_id || '');
 %>
-<div class="recent-comments widget-container">
-    <div class="widget-header">
-        <div class="widget-title"><%= esc_html(title) %></div>
-    </div>
-    <ul class="recent-comments-list">
-        <% if (comments.length) { %>
-            <% comments.forEach(function(comment){ %>
-                <li class="recent-comment-item">
-                    <div class="comment-author">
-                        <img src="<%- esc_url(comment.avatar) %>" alt="<%= esc_attr(comment.author_name) %>" width="32" height="32" />
-                        <div class="comment-author-info">
-                            <span class="comment-author-name"><%= esc_html(comment.author_name) %></span>
-                            <span class="comment-date"><%= esc_html(comment.date_text) %></span>
-                        </div>
-                    </div>
-                    <div class="comment-content">
-                        <a href="<%- esc_url(comment.link) %>">
-                            <%= esc_html(comment.content) %>
-                        </a>
-                    </div>
-                </li>
-            <% }); %>
-        <% } else { %>
-            <li class="no-comments"><%= esc_html(__('No comments')) %></li>
-        <% } %>
-    </ul>
+<% if (rcReady) { %>
+<div class="card-widget" id="card-newest-comments"
+     data-limit="<%= parseInt(rc.limit, 10) > 0 ? parseInt(rc.limit, 10) : 6 %>"
+     data-avatar="<%= rc.avatar === false ? 'false' : 'true' %>"
+     data-storage="<%= parseInt(rc.storage, 10) > 0 ? parseInt(rc.storage, 10) : 10 %>"
+     data-loading="<%= esc_attr(rc.loading_text || '加载中...') %>"
+     data-empty="<%= esc_attr(rc.empty_text || '暂无评论') %>"
+     data-error="<%= esc_attr(rc.error_text || '评论加载失败，请稍后再试') %>">
+  <div class="item-headline">
+    <i class="fas fa-comment-dots" aria-hidden="true"></i>
+    <span><%= esc_html(rc.title || '最新评论') %></span>
+  </div>
+  <div class="aside-list">
+    <span><%= esc_html(rc.loading_text || '加载中...') %></span>
+  </div>
 </div>
+<% } %>
