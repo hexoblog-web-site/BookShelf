@@ -478,9 +478,6 @@ sections:
   slider:
     show: true
     paged_hide: true
-  guide:
-    show: true
-    paged_hide: true
   notices:
     show: true
     paged_hide: true
@@ -490,6 +487,9 @@ sections:
     title: "图文推荐"
     icon: "fa-solid fa-fire"
     num: 5
+  guide:
+    show: true
+    paged_hide: true
   last:
     show: true
     paged_hide: false

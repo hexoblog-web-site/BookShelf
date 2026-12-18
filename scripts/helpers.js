@@ -203,7 +203,23 @@ function deepGet(obj, dotted) {
   return node;
 }
 
-/* 供模板 helper 与主题脚本共用：把配置值解析成布尔 */
+/* vtParseBool($value, $default) —— 布尔值解析的唯一实现
+ * yml 里开关常写成 "0"/"1"/"yes"/"off"，而 JS 里字符串 "0" 是真值，
+ * 直接 if() 会永远成立。这里统一按 WP 语义解析，供 vtBool（按键读）
+ * 与 vt_bool_value（直接传值）共用，避免模板各写一份、规则漂移。 */
+function vtParseBool(val, defaultValue) {
+  var dft = defaultValue !== false;
+  if (val === undefined || val === null || val === '') return dft;
+  if (typeof val === 'boolean') return val;
+  if (typeof val === 'number') return val !== 0;
+
+  var s = String(val).trim().toLowerCase();
+  if (s === '0' || s === 'false' || s === 'no' || s === 'off') return false;
+  if (s === '1' || s === 'true' || s === 'yes' || s === 'on') return true;
+  return !!val;
+}
+
+/* 供模板 helper 与主题脚本共用：按键读取配置并解析成布尔 */
 function vtBool(config, key, defaultValue) {
   var dft = defaultValue !== false;
   if (key === null || key === undefined) return dft;
@@ -215,15 +231,15 @@ function vtBool(config, key, defaultValue) {
     val = deepGet(config, key);
   }
 
-  if (val === undefined || val === null || val === '') return dft;
-  if (typeof val === 'boolean') return val;
-  if (typeof val === 'number') return val !== 0;
-
-  var s = String(val).trim().toLowerCase();
-  if (s === '0' || s === 'false' || s === 'no' || s === 'off') return false;
-  if (s === '1' || s === 'true' || s === 'yes' || s === 'on') return true;
-  return !!val;
+  return vtParseBool(val, dft);
 }
+
+/* vt_bool_value($value, $default) —— 直接把「值」解析成布尔。
+ * vt_bool 只接受「键」，而 sections.<板块>.show / paged_hide 是对象内的
+ * 字段，模板只能拿到值本身，用它判断，规则与 vt_bool 完全一致。 */
+hexo.extend.helper.register('vt_bool_value', function (value, defaultValue) {
+  return vtParseBool(value, defaultValue);
+});
 
 hexo.extend.helper.register('vt_bool', function (key, defaultValue) {
   return vtBool(this.theme || {}, key, defaultValue);
@@ -318,53 +334,15 @@ function formatHumanTime(time, lang) {
     return invalidTexts[langKey] || 'Invalid time';
   }
 
-  var diff = Math.floor(Date.now() / 1000) - Math.floor(timestamp / 1000);
-
-  // 未来时间
-  if (diff < 0) {
-    return formatDate(timestamp, 'Y-m-d');
-  }
-
-  // 多语言配置 [分钟，小时，天，后缀，刚刚]
-  var units = {
-    'zh': ['分钟', '小时', '天', '前', '刚刚'],
-    'zh-tw': ['分鐘', '小時', '天', '前', '剛剛'],
-    'en': [' min', ' hour', ' day', ' ago', 'Just now'],
-    'ja': ['分', '時間', '日', '前', 'たった今'],
-    'ko': ['분', '시간', '일', '전', '방금']
-  };
-
-  var u = units[langKey] || units['en'];
-
+  /* Hexo 是静态站：相对时间会在 generate 时被固化进 HTML、永不更新，
+     还会跟"未来日期回退成 Y-m-d"形成两套格式混排（卡片时间上下不连贯）。
+     这里统一输出绝对日期 + 时分（YYYY-MM-DD HH:mm），
+     列表卡片 / 文章页 / 热门侧栏三处共用本函数，格式完全一致。 */
   function pad(n) { return n < 10 ? '0' + n : '' + n; }
-  function formatDate(ts, fmt) {
-    var d = new Date(ts);
-    var y = d.getFullYear(), m = pad(d.getMonth() + 1), day = pad(d.getDate());
-    if (fmt === 'm-d') return m + '-' + day;
-    return y + '-' + m + '-' + day;
-  }
-
-  if (diff < 60) return u[4];
-  if (diff < 3600) {
-    var val1 = Math.floor(diff / 60);
-    var plural1 = (langKey === 'en' && val1 > 1) ? 's' : '';
-    return val1 + u[0] + plural1 + u[3];
-  }
-  if (diff < 86400) {
-    var val2 = Math.floor(diff / 3600);
-    var plural2 = (langKey === 'en' && val2 > 1) ? 's' : '';
-    return val2 + u[1] + plural2 + u[3];
-  }
-  if (diff < 2592000) {
-    var val3 = Math.floor(diff / 86400);
-    var plural3 = (langKey === 'en' && val3 > 1) ? 's' : '';
-    return val3 + u[2] + plural3 + u[3];
-  }
-  if (diff < 31536000) {
-    return formatDate(timestamp, 'm-d');
-  }
-
-  return formatDate(timestamp, 'Y-m-d');
+  var dt = new Date(timestamp);
+  var y = dt.getFullYear(), m = pad(dt.getMonth() + 1), day = pad(dt.getDate());
+  var hh = pad(dt.getHours()), mi = pad(dt.getMinutes());
+  return y + '-' + m + '-' + day + ' ' + hh + ':' + mi;
 }
 
 /* vt_get_time($time) —— functions.php */

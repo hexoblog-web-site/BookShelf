@@ -5,3 +5,4 @@ node_modules/
 *.log
 _config.yml.bak-*
 _config.yml.clean-preview
+_tmp/

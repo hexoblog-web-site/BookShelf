@@ -11,7 +11,10 @@
 
 /* 首页板块：顺序、开关全部取自 _config.yml 的「板块统一配置」sections
  * （书写顺序 = 显示顺序；show 为总开关；paged_hide 控制翻页后是否保留）。
- * 兼容旧写法：没有 sections 时回落到 WP 原生 home_layout.enabled + home_paged_exclude。 */
+ *
+ * 顺序来源只有一处：**sections 的书写顺序**。home_layout.enabled 仅在
+ * sections 完全缺失（旧站未迁移）时才作为回落，避免「两套顺序打架、
+ * 改 sections 不生效」——这正是重构前的问题。 */
 var template_whitelist = ['hot', 'last', 'links', 'notices', 'slider', 'guide', 'gallery', 'guide_cards'];
 
 var current_page = parseInt(page.current || page.page || 1, 10);
@@ -20,15 +23,21 @@ if (isNaN(current_page) || current_page < 1) {
 }
 var is_paged = current_page > 1;
 
-/* 布尔容错：yml 里写成 "false" / "0" / "no" 也按 false 处理 */
-function vt_flag(val, fallback) {
-    if (val === undefined || val === null || val === '') return fallback;
-    if (typeof val === 'string') {
-        var s = val.trim().toLowerCase();
-        if (s === 'false' || s === '0' || s === 'no' || s === 'off') return false;
-        if (s === 'true' || s === '1' || s === 'yes' || s === 'on') return true;
+/* 归一化「板块名列表」：接受数组、逗号/空白分隔字符串，去空、去重、
+ * 只保留白名单内的板块。旧字段写错格式（如单个字符串）不再静默失效。 */
+function vt_board_list(raw) {
+    var arr = [];
+    if (Array.isArray(raw)) {
+        arr = raw;
+    } else if (typeof raw === 'string') {
+        arr = raw.split(/[\s,]+/);
     }
-    return !!val;
+    var out = [];
+    arr.forEach(function (k) {
+        k = String(k == null ? '' : k).trim();
+        if (k && template_whitelist.indexOf(k) !== -1 && out.indexOf(k) === -1) out.push(k);
+    });
+    return out;
 }
 
 var vt_sections = vt_get_config('sections', {});
@@ -38,37 +47,28 @@ if (!vt_sections || typeof vt_sections !== 'object' || Array.isArray(vt_sections
 var vt_has_sections = Object.keys(vt_sections).length > 0;
 
 /* ---- 顺序 ----
-   两处配置都可能给顺序，规则：
-     home_layout.enabled 有值 → 它排前面（白名单 + 顺序）
-     其余板块按 sections 的书写顺序跟在后面
-   这样调整 home_layout.enabled 立刻反映到页面，也不会因为漏写一个新板块
-   就让它整块消失（开关统一用 sections.<板块>.show）。 */
+   sections 有内容 → 完全按它 Object.keys() 的书写顺序（只取白名单板块）。
+   sections 为空     → 回落到旧字段 home_layout.enabled。 */
 var home_config = vt_get_config('home_layout', {}) || {};
-var legacy_enabled = Array.isArray(home_config.enabled) ? home_config.enabled : [];
-var legacy_exclude = vt_get_config('home_paged_exclude', []) || [];
-if (!Array.isArray(legacy_exclude)) legacy_exclude = [];
-
-var vt_order = [];
-legacy_enabled.forEach(function (k) {
-    k = String(k).trim();
-    if (template_whitelist.indexOf(k) !== -1 && vt_order.indexOf(k) === -1) vt_order.push(k);
-});
+var vt_order;
 if (vt_has_sections) {
-    Object.keys(vt_sections).forEach(function (k) {
-        if (template_whitelist.indexOf(k) !== -1 && vt_order.indexOf(k) === -1) vt_order.push(k);
-    });
+    vt_order = vt_board_list(Object.keys(vt_sections));
+} else {
+    vt_order = vt_board_list(home_config.enabled);
 }
 
 /* ---- 开关 ----
    sections.<板块>.show        总开关（不写 = 显示）
    sections.<板块>.paged_hide  翻页后是否隐藏
-   home_paged_exclude          旧字段，等价于给这些板块写 paged_hide: true
+   home_paged_exclude          旧字段，等价于 paged_hide: true（与 sections 并存时仍生效）
 */
+var legacy_exclude = vt_board_list(vt_get_config('home_paged_exclude', []));
+
 vt_order = vt_order.filter(function (k) {
     var cfg = vt_sections[k];
     if (cfg && typeof cfg === 'object') {
-        if (!vt_flag(cfg.show, true)) return false;                  // 总开关关闭
-        if (is_paged && vt_flag(cfg.paged_hide, false)) return false; // 翻页后隐藏
+        if (!vt_bool_value(cfg.show, true)) return false;                  // 总开关关闭
+        if (is_paged && vt_bool_value(cfg.paged_hide, false)) return false; // 翻页后隐藏
     }
     if (is_paged && legacy_exclude.indexOf(k) !== -1) return false;
 
