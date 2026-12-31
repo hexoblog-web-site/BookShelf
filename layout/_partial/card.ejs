@@ -1,0 +1,148 @@
+<%
+/**
+ * card.ejs ← templates/card.php（1:1 转写）
+ *
+ * WP 中依赖全局 $post；Hexo 调用方式：
+ *   partial('_partial/card', {post: p})（经 partial 函数传参）
+ *
+ * 数据映射说明（静态生成器与 WP 的差异，DOM 结构完全一致）：
+ *  - the_permalink()        → post.permalink
+ *  - 特色图片               → post.cover / post.banner（front-matter）
+ *  - get_comments_number()  → Hexo 无评论数据，恒为 0
+ *  - is_sticky()            → post.sticky（front-matter sticky: true）
+ */
+var item = typeof post !== 'undefined' ? post : page;
+var target = false ? 'target="_blank"' : '';
+var avatar = vt_get_custom_avatar_url();
+var post_id = item._id || item.slug || '';
+/* eager：首屏前两张由列表模板传入 true，直接输出真实 src（不走 placeholder），
+   避免 LCP 图片等 JS 才加载；其余卡片保持懒加载 */
+var eager = (typeof eager !== 'undefined') && eager;
+
+// 获取主题URL常量
+var theme_url = url_for('/');
+
+// 缩略图：特色图片 → default（WP 自动回退缩略图逻辑已移除，与原主题一致）
+// 列表只用 litimg 小图（640x360），文章页大图仍用 cover 原图，避免首页下载整张封面
+var has_thumbnail = !!(item.cover || item.banner);
+var thumbnail_url = vt_thumb_url(item.cover || item.banner);
+var placeholder_url = url_for('/images/placeholder.svg');
+/* 懒加载关闭时直接输出真实 src，避免图片要等脚本才出现 */
+var lazy_on = vt_bool('lazy_load_enabled', true);
+var default_image = vt_get_config('default_image', '/images/default-cover.webp');
+%>
+<div class="vt-card-item">
+    <div class="vt-card-thumbnail">
+        <a href="<%- esc_url(url_for(item.path)) %>" <%= target %> >
+            <% if (has_thumbnail) { %>
+                <% if (lazy_on && !eager) { %>
+                    <img class="lazyload-img"
+                         data-src="<%- esc_url(url_for(thumbnail_url)) %>"
+                         src="<%- esc_url(url_for(placeholder_url)) %>"
+                         alt="<%= item.title || '' %>"
+                         width="640" height="360" loading="lazy" decoding="async" />
+                <% } else { %>
+                    <img src="<%- esc_url(url_for(thumbnail_url)) %>"
+                         alt="<%= item.title || '' %>"
+                         width="640" height="360" decoding="async"
+                         <% if (!eager) { %>loading="lazy"<% } %> />
+                <% } %>
+            <% } else { %>
+                <img src="<%- esc_url(url_for(default_image)) %>" alt="<%= item.title || '' %>"
+                     width="640" height="360" loading="lazy" decoding="async" />
+            <% } %>
+            <div class="vt-card-badget-widget">
+                <% if(item.sticky){ %>
+                    <div class="vt-card-badget sticky"><%= vt_t('Sticky') %></div>
+                <% } %>
+                <% /* <div class="vt-card-badget vip">VIP</div> */ %>
+            </div>
+        </a>
+    </div>
+    <div class="vt-card-body">
+        <h3 class="vt-card-title">
+            <a href="<%- esc_url(url_for(item.path)) %>" title="<%= item.title || '' %>" <%= target %>>
+                <%= item.title %>
+            </a>
+        </h3>
+
+        <div class="vt-card-excerpt">
+            <%= vt_clean_the_excerpt(vt_get_the_excerpt(item)) %>
+        </div>
+
+        <div class="vt-card-meta no-scrollbar">
+            <%
+            var card_categories = item.categories || [];
+            if (card_categories && card_categories.length) {
+            %>
+                <% card_categories.forEach(function(category){ %>
+                    <a href="<%- esc_url(url_for(category.path)) %>" class="vt-card-tag vt-category">
+                        <i class="fas fa-folder"></i>
+                        <%= category.name %>
+                    </a>
+                <% }); %>
+            <% } %>
+
+            <%
+            var card_tags = item.tags || [];
+            /* 2026-12-10：相关推荐区调用时传 hideTags:true。
+               每张卡片原本带 3 个标签链接，6 张卡片就是 18 个指向 /tags/ 的入口，
+               而 599 个标签页里 548 个已是 noindex——这些链接只消耗抓取预算，
+               不带来任何收录价值。首页/列表页不传此参数，保持原样。 */
+            var card_hide_tags = (typeof hideTags !== 'undefined') && hideTags;
+            /* 卡片只露前 2 个标签：完整标签列表在文章页文末，列表页堆 3~5 个
+               只会把有限的站内链接分发到大量 noindex 的薄标签页 */
+            if (!card_hide_tags && card_tags && card_tags.length) {
+                card_tags = card_tags.slice(0, 2);
+            } else {
+                card_tags = [];
+            }
+            if (card_tags.length) {
+            %>
+                <% card_tags.forEach(function(tag){ %>
+                    <% /* 标签前不再放 <i class="fas fa-tags">：图标是 CSS 伪元素画的字形，
+                            对抓取毫无价值，反而给正文抽取添噪声；胶囊底色本身已经能区分标签 */ %>
+                    <a href="<%- esc_url(url_for(tag.path)) %>" class="vt-card-tag">
+                        <%= tag.name %>
+                    </a>
+                <% }); %>
+            <% } %>
+        </div>
+
+        <div class="vt-card-footer">
+
+            <% /* 作者头像/昵称：静态站没有作者主页，不再用 a[href="javascript:;"]（不可点
+                  且给读屏制造无效链接），改成普通容器 */ %>
+            <div class="vt-card-author">
+                <div class="avatar"><img src="<%- esc_url(url_for(avatar)) %>" alt="" width="20" height="20" loading="lazy"></div>
+                <span><%= item.author || config.author || '' %></span>
+            </div>
+
+            <time class="vt-card-time" datetime="<%= date(item.date, 'YYYY-MM-DDTHH:mm:ssZ') %>" data-time="<%= date(item.date, 'YYYY-MM-DD HH:mm:ss') %>">
+                <i class="fas fa-clock" aria-hidden="true"></i>
+                <%= vt_get_time(date(item.date, 'YYYY-MM-DD HH:mm:ss')) %>
+            </time>
+            <div class="vt-card-stats">
+                <% /* 阅读数：构建时只能拿到 front-matter 的静态值（通常 0），
+                       这里挂上 data-zan-view + data-zan-key 指向文章路径，
+                       由 zan.js 批量查询真实次数并回填 .zan-view-count。
+                       容器里已有内容，zan.js 不会重建结构，只覆盖数字。 */ %>
+                <span class="vt-user-post-stat-item">
+                    <i class="fas fa-eye"></i>
+                    <span class="zan-view-count" data-engage-count="pv" data-engage-path="<%- esc_url(url_for(item.path)) %>">0</span>
+                </span>
+                <% /* 点赞数：列表里只读，e.js 用一次批量查询把数字填进 [data-engage-count] */ %>
+                <span class="vt-user-post-stat-item">
+                    <i class="fas fa-heart"></i>
+                    <span data-engage-count="like" data-engage-path="<%- esc_url(url_for(item.path)) %>">0</span>
+                </span>
+                <% /* 评论数：twikoo 的 GET_COMMENTS_COUNT 支持一次问多个地址，
+                       由 /js/comment-count.js 汇总批量取回并填进 .vt-comment-count。 */ %>
+                <span class="vt-user-post-stat-item" data-vt-comment data-path="<%- esc_url(url_for(item.path)) %>">
+                    <i class="fas fa-comment"></i>
+                    <span class="vt-comment-count">0</span>
+                </span>
+            </div>
+        </div>
+    </div>
+</div>

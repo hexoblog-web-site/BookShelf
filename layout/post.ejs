@@ -1,0 +1,396 @@
+<%
+/**
+ * post.ejs ← single.php（普通文章，1:1 转写）
+ *
+ * @author: vtheme <mail@vtheme.cn>
+ * @link https://www.liublog.cn
+ *
+ * 数据源差异说明（DOM 结构与类名完全一致）：
+ *  - set_post_views()/get_post_views() → front-matter views（helpers.js）
+ *  - vt_star 表（like/star 计数与状态）→ 静态站无数据库，恒为 0 / 未激活
+ *  - get_post_meta('_vt_article_full_width') → front-matter full_width: true
+ *  - get_post_meta('_vt_article_show_table') → front-matter show_table: true
+ *  - get_edit_post_link()（管理员编辑链接）→ 无后端，分支保留注释
+ */
+
+/* get_header() */
+%><%- partial('_partial/header') %><%
+
+var vt_config = vt_get_config();
+
+/* set_post_views(get_the_ID()); // 更新文章浏览次数（静态站无写入端） */
+
+var vt_post = page;
+var vt_author_id = page.author || config.author || '';
+
+// 点赞（zan）：配置见 _config.yml 的 zan 块，写法与 twikoo 一致
+var zan_cfg = vt_get_config('zan', {}) || {};
+var zan_on = vt_bool('zan.enable', false) && !!String(zan_cfg.server || '').trim();
+/* Beacon：点赞按钮改由 e.js 接管（data-engage），旧 Glue 已下线 */
+var bm_cfg = vt_get_config('beacon', {}) || {};
+var bm_on = vt_bool('beacon.enable', false) && !!String(bm_cfg.server || '').trim();
+
+// 获取文章缩略图（WP: 特色图片 → THEME_URL/images/banner.jpg）
+var thumbnail = page.cover || page.banner || '';
+var thumbnail_image = thumbnail ? thumbnail : url_for('/images/banner.jpg');
+
+// 全宽显示（WP: get_post_meta($post->ID, '_vt_article_full_width', true)）
+var full_width = page.full_width;
+var full_width_attribute = full_width ? 'full-width' : '';
+
+// 显示目录（WP: get_post_meta($post->ID, '_vt_article_show_table', true)）
+// 总开关在 _config.yml 的 toc_enable；单篇要关闭在 front-matter 写 show_table: false
+var show_table = vt_bool_value(page.show_table, true) && vt_bool('toc_enable', true);
+
+// 目录条数：静止显示 toc_rows 条，鼠标滑过 / 键盘聚焦展开到 toc_rows_hover 条
+var toc_rows = parseInt(vt_get_config('toc_rows', 3), 10);
+var toc_rows_hover = parseInt(vt_get_config('toc_rows_hover', 6), 10);
+if (!(toc_rows > 0)) toc_rows = 3;
+if (!(toc_rows_hover > 0)) toc_rows_hover = 6;
+if (toc_rows_hover < toc_rows) toc_rows_hover = toc_rows;
+
+// 字数与阅读时长（中文按 400 字/分钟）
+var _plain_text = String(page.content || '')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&[a-zA-Z#0-9]+;/g, ' ')
+    .replace(/[\s\u3000]+/g, '');
+var word_count = _plain_text.length;
+var read_minutes = Math.max(1, Math.round(word_count / 400));
+%>
+
+
+
+<% /* post-container：给文章页主容器一个静态标识，供 bookshelf-extra.css 定位卡片内边距。
+         不用 :has(> .sider.sider-post) 判断——侧栏排在主栏之后，HTML 分块/渐进渲染时
+         首帧还没有侧栏，padding 会先用主题默认 15px，等侧栏到达再跳到 64px，
+         表现为「刚打开正文很宽、边距很小，一晃又缩回去」。 */ %>
+<% if(vt_get_config('breadcrumbs_enabled')){ %>
+<div class="main-container breadcrumbs-container" <%= full_width_attribute %> >
+    <div class="main-widget">
+        <%- get_breadcrumbs() %>
+    </div>
+</div>
+<% } %>
+
+<div class="main-container post-container" <%= full_width_attribute %> >
+    <div class="main-widget">
+        <article class="article-widget">
+            <h1 class="article-title">
+                <%= page.title %>
+            </h1>
+
+            <div class="article-box">
+                <div class="meta-item author">
+                    <div class="avatar"><img src="<%- esc_url(url_for(vt_get_custom_avatar_url())) %>" alt="" width="24" height="24"></div>
+                    <span><%- esc_html(page.author || config.author || '') %></span>
+                </div>
+
+                <time class="meta-item date" datetime="<%= date(page.date, 'YYYY-MM-DDTHH:mm:ssZ') %>" data-time="<%- esc_attr(date(page.date, 'YYYY-MM-DD HH:mm:ss')) %>">
+                    <i class="fa-solid fa-clock" aria-hidden="true"></i><%- esc_html(vt_get_time(date(page.date, 'YYYY-MM-DD HH:mm:ss'))) %>
+                </time>
+
+                <div class='meta-item category'>
+                    <i class="fa-solid fa-folder" aria-hidden="true"></i>
+                    <% (page.categories || {}).forEach(function(cat){ %>
+                    <a href="<%- esc_url(url_for(cat.path)) %>" class="category-meta-item">
+                        <%- esc_html(cat.name) %>
+                    </a>
+                    <% }); %>
+                </div>
+
+                <% /* Beacon 阅读数：e.js 一次批量查询填进 [data-engage-count="pv"] */ %>
+                <% if (bm_on) { %>
+                <div class="meta-item hit-conuter">
+                    <i class="fa-solid fa-eye"></i>
+                    <span data-engage-count="pv" data-engage-path="<%- esc_url(url_for(page.path)) %>">0</span>
+                    <span>次阅读</span>
+                </div>
+                <% } %>
+
+                <% /* 阅读次数：开关与接口全在 _config.yml 的 post_views 节。
+                       关闭（或 provider: static）时只认 front-matter 的 views，
+                       没有就整条不输出，页面也不加载任何统计脚本；
+                       打开后由 scripts/post-views.js 算好地址写进 data-*，
+                       再交给 source/js/post-views.js 取数字、填入、失败隐藏。 */ %>
+                <% var vt_pv = vt_post_views(page); %>
+                <% var vt_pv_static = parseInt(get_post_views(page), 10) || 0; %>
+                <% if (vt_pv.enabled || vt_pv_static > 0) { %>
+                <div class="meta-item hit-conuter<%= vt_pv.enabled ? ' is-pending' : '' %>"
+                     data-views="<%= vt_pv.enabled ? '1' : '0' %>"
+                     data-provider="<%= vt_pv.provider %>"
+                     data-script-src="<%= vt_pv.scriptSrc %>"
+                     data-url="<%= vt_pv.url %>"
+                     data-token="<%= vt_pv.token %>"
+                     data-json-path="<%= vt_pv.jsonPath %>"
+                     data-method="<%= vt_pv.method %>"
+                     data-path="<%= vt_pv.path %>"
+                     data-min="<%= vt_pv.min %>"
+                     data-cache="<%= vt_pv.cache %>"
+                     data-timeout="<%= vt_pv.timeout %>"
+                     data-hide-on-error="<%= vt_pv.hideOnError ? '1' : '0' %>">
+                    <i class="fa-solid fa-eye"></i><span class="vt-view-count"<% if (vt_pv.spanId) { %> id="<%= vt_pv.spanId %>"<% } %>><%= vt_pv.enabled ? '' : vt_pv_static %></span><span class="vt-view-label"><%= vt_pv.label %></span>
+                </div>
+                <% } %>
+
+                <% /* 阅读时长：手机上「读完」二字被隐藏（.rt-tail），只留「约 N 分钟」，
+                       免得 5 条元信息在窄屏挤成三行；桌面仍显示完整说法。 */ %>
+                <div class='meta-item reading-time' title="全文 <%= word_count %> 字">
+                    <i class="fa-solid fa-book-open"></i>约 <%= read_minutes %> 分钟<span class="rt-tail">读完</span>
+                </div>
+
+                <% /* WP: current_user_can('manage_options') 管理员编辑链接（无后端，保留结构）
+                <a href="..." class="meta-item">
+                    <i class="fa-solid fa-pen-to-square"></i>
+                    <span>编辑</span>
+                </a>
+                */ %>
+            </div>
+
+            <div class="article-content content-style line-numbers">
+                <%- vt_theme_ad('ad_single_top') %>
+
+                <%
+                /* the_content() —— Hexo 渲染后的文章正文 */
+                %>
+                <%- page.content %>
+
+                <% if(vt_config['show_copyright']){ %>
+                    <div class="copyright-content">
+                        <i class="fa-solid fa-circle-info"></i>
+                        <%- vt_config['show_copyright_text'] %>
+                    </div>
+                <% } %>
+
+                <div class="vt-post-end"><span>全文完</span></div>
+
+                <% var post_tags = page.tags || {}; %>
+                <% if(post_tags && post_tags.length){ %>
+                    <div class="tags-widget">
+                        <% /* 原来的标签图标（fa-tag）已去掉：标签胶囊本身够醒目，
+                                多一个图标只是噪声。手机端最多露 3 个，见 bookshelf-extra.css */ %>
+                        <% post_tags.forEach(function(t){ %>
+                            <div class="tag-item">
+                                <a href="<%- esc_url(url_for(t.path)) %>">
+                                    <%- esc_html(t.name) %>
+                                </a>
+                            </div>
+                        <% }); %>
+                    </div>
+                <% } %>
+
+                <%- vt_theme_ad('ad_single_bottom') %>
+            </div>
+
+            <div class="content-action">
+                <div class="widget-action like"<% if (bm_on) { %> data-engage="like" data-engage-path="<%- esc_url(url_for(page.path)) %>"<% } %>>
+                    <i class="fa-solid fa-heart"></i>
+                    <span><%- esc_html(vt_t('Like')) %></span>
+                    <span class='number'<% if (bm_on) { %> data-engage-count="like" data-engage-path="<%- esc_url(url_for(page.path)) %>"<% } %>>0</span>
+                </div>
+
+
+                <div class="widget-action share-poster">
+                    <i class="fa-solid fa-share-nodes"></i>
+                    <span><%- esc_html(vt_t('Share')) %></span>
+                </div>
+
+                <% if (Array.isArray(vt_config['qrcode_items']) && vt_config['qrcode_items'].length) { %>
+                <div class="widget-action coin">
+                    <i class="fa-solid fa-coins"></i>
+                    <span><%- esc_html(vt_t('Donate')) %></span>
+                </div>
+                <% } %>
+            </div>
+        </article><!-- .article-widget -->
+
+
+        <nav class="article-prev-next-nav" aria-label="上一篇与下一篇">
+            <% var prev_post = page.prev; %>
+            <% var next_post = page.next; %>
+
+            <div class="article-nav prev-nav">
+                <div class="article-link">
+                    <% if (prev_post) { %>
+                        <a href="<%- esc_url(url_for(prev_post.path)) %>" rel="prev">
+                            <%- esc_html(prev_post.title) %>
+                        </a>
+                    <% } else { %>
+                        <%- esc_html(vt_t('No more')) %>
+                    <% } %>
+                </div>
+                <div class="arrow-icon">
+                    <i class="fa-solid fa-chevron-left"></i>
+                    <%- esc_html(vt_t('Previous')) %>
+                </div>
+            </div>
+
+            <div class="article-nav next-nav">
+                <div class="article-link">
+                    <% if (next_post) { %>
+                        <a href="<%- esc_url(url_for(next_post.path)) %>" rel="next">
+                            <%- esc_html(next_post.title) %>
+                        </a>
+                    <% } else { %>
+                        <%- esc_html(vt_t('No more')) %>
+                    <% } %>
+                </div>
+                <div class="arrow-icon">
+                    <%- esc_html(vt_t('Next')) %> <i class="fa-solid fa-chevron-right"></i>
+                </div>
+            </div>
+        </nav>
+
+        <% /* 评论区：启用 Twikoo 时输出，否则不渲染 */ %>
+        <%- partial('_partial/comments') %>
+
+        <% /* 推荐模块：标题与侧栏「最新文章」同款（图标 + 文字，vt_section_title） */ %>
+        <div class="related-posts-widget">
+            <div class="related-header">
+                <h2 class="widget-title"><%- vt_section_title(vt_t('Recommendation'), 'fa-solid fa-star') %></h2>
+            </div>
+            <div class="widget-content">
+                <%
+                // 获取当前文章的分类和标签
+                var post_categories = (page.categories || {}).toArray ? page.categories.toArray() : [];
+                var post_tags = (page.tags || {}).toArray ? page.tags.toArray() : [];
+
+                // 构建查询参数：同分类或同标签、排除当前文章、随机取 4 篇
+                // （WP: tax_query relation OR + orderby rand）
+                var related_cat_names = post_categories.map(function (c) { return c.name; });
+                var related_tag_names = post_tags.map(function (t) { return t.name; });
+
+                var related_posts = site.posts.toArray().filter(function (p) {
+                    if (p._id === page._id || p.path === page.path) return false;
+                    if (!related_cat_names.length && !related_tag_names.length) return true;
+                    var cats = p.categories ? p.categories.toArray() : [];
+                    var tagList = p.tags ? p.tags.toArray() : [];
+                    return cats.some(function (c) { return related_cat_names.indexOf(c.name) !== -1; }) ||
+                           tagList.some(function (t) { return related_tag_names.indexOf(t.name) !== -1; });
+                });
+
+                // 2026-12-10：6 篇 → 5 篇；2026-12-20：5 篇 → 4 篇。
+                // 文章页原有 27 个站内链接，其中相关推荐一张卡片就带
+                // 「标题 + 分类 + 3 个标签」，6 张卡片的标签链接合计 18 个，
+                // 全部指向 noindex 的薄标签页。压到 4 篇并隐藏卡片标签后，
+                // 文章页站内链接降到 8 个左右，权重集中到真正该推的文章上。
+                related_posts.sort(function () { return Math.random() - 0.5; });
+                related_posts = related_posts.slice(0, 4);
+                %>
+                <% if (related_posts.length) { %>
+                    <div class="related-posts-list">
+                        <% related_posts.forEach(function(p){ %>
+                            <!-- 使用 templates/card.php 模板显示相关文章；hideTags 见 card.ejs 注释 -->
+                            <%- partial('_partial/card', {post: p, hideTags: true}) %>
+                        <% }); %>
+                    </div>
+                <% } else { %>
+                    <div class="no-related-posts">
+                        <%- esc_html(vt_t('No related articles')) %>
+                    </div>
+                <% } %>
+            </div>
+        </div>
+    </div><!-- .main-widget -->
+
+    <% if(!full_width){ %>
+        <aside class="sider sider-post" aria-label="侧边栏">
+            <% if(show_table){
+                var toc = vt_toc(page.content);
+            %>
+                <% if(toc){ %>
+                    <div class="vt-toc-aside" id="vt-toc-aside" style="--vt-toc-rows: <%= toc_rows %>; --vt-toc-rows-hover: <%= toc_rows_hover %>;">
+                        <div class="vt-toc-aside__head">
+                            <h2 class="vt-toc-aside__title">
+                                <i class="fa-solid fa-list-ul vt-section-icon" aria-hidden="true"></i><span>本文目录</span>
+                            </h2>
+                            <span class="vt-toc-aside__count"><%= (toc.match(/<li/g) || []).length %> 节</span>
+                        </div>
+                        <div class="vt-toc-aside__body">
+                            <%- toc %>
+                        </div>
+                    </div>
+                <% } %>
+            <% } %>
+
+            <%- partial('_partial/sidebar', {name: 'posts-sidebar'}) %>
+
+            <%- vt_theme_ad('ad_sidebar') %>
+        </aside>
+    <% } %>
+</div>
+
+<div class="vt-dialog normal-dialog" id="share-dialog">
+    <div class="share-dialog-widget dialog-widget">
+        <a href="javascript:;" class="close-button close"><i class="fa-solid fa-xmark"></i></a>
+        <div class="share-card">
+            <div class="thumbnail">
+                <img src="<%- esc_url(thumbnail_image) %>" alt="">
+            </div>
+            <div class="share-card-body">
+                <h3><%- esc_html(page.title) %></h3>
+                <p><%- esc_html(mb_substr(vt_get_poster_excerpt(page), 0, 100)) %></p>
+            </div>
+            <div class="share-card-footer">
+                <div class="info">
+                    <% var poster_logo = vt_get_config('site_logo', ''); %>
+                    <% if (poster_logo) { %>
+                    <img src="<%- esc_url(url_for(poster_logo)) %>" alt="">
+                    <% } else { %>
+                    <strong class="poster-site-title"><%- esc_html(config.title || '') %></strong>
+                    <% } %>
+                    <p><%- esc_html(vt_t('Scan QR code')) %></p>
+                </div>
+                <div id="qrcode"></div>
+            </div>
+        </div>
+        <div class="top-layer"><%- esc_html(vt_t('Generating...')) %></div>
+        <% /* 生成分享海报时由脚本写入 src；不写 src="" 是为了避免浏览器
+                把空地址当成当前页地址再请求一次（每篇文章白跑一次 HTML 请求） */ %>
+        <img id='poster' class="hide" alt="" />
+    </div>
+</div>
+
+<div class="vt-dialog normal-dialog" id="coin-dialog">
+    <div class="coin-dialog-widget dialog-widget">
+        <a href="javascript:;" class="close-button close">
+            <i class="fa-solid fa-xmark"></i>
+        </a>
+        <div class="coin-widget-list">
+            <% if (vt_config['qrcode_items'] && vt_config['qrcode_items'].length) { %>
+                    <% vt_config['qrcode_items'].forEach(function(item){ %>
+                    <div class="coin-widget">
+                        <img src="<%- esc_url(url_for(item['image'] || '')) %>" alt="">
+                        <div class="coin-info"><%= item['title'] || '' %></div>
+                    </div>
+                    <% }); %>
+            <% } %>
+        </div>
+    </div>
+</div>
+
+<script type="text/javascript">
+var post_object = {
+    post_url: <%- json_safe(page.permalink || '') %>
+};
+</script>
+
+<% /* vt_bool：yml 里写 "0" / false 都能真正关掉（字符串 "0" 在 JS 里是真值） */ %>
+<% /* 仅当正文含代码块 <pre> 时加载 Prism：全站 980 篇无代码块的文章不再下载 69KB 脚本样式。
+       站点 syntax_highlighter: prismjs 已在服务端生成行号 span，客户端 prism.js 不会重复高亮纯文本。 */ %>
+<% if (vt_bool('highlight_is_on', true) && page.content && page.content.indexOf('<pre') !== -1) { %>
+    <link rel="stylesheet" type="text/css" href="<%- esc_url(url_for('/lib/prism/prism.css')) %>?v=<%= config.asset_version || '1' %>">
+    <script type="text/javascript" src="<%- esc_url(url_for('/lib/prism/prism.js')) %>?v=<%= config.asset_version || '1' %>" defer></script>
+<% } %>
+
+<% /* 阅读进度条 + 图片放大（Hexo 版新增，原 WP 主题无对应脚本） */ %>
+<script type="text/javascript" src="<%- esc_url(url_for('/js/bookshelf-extra.js')) %>?v=<%= config.asset_version || '1' %>" defer></script>
+
+<% /* 阅读次数：只在开关打开时加载，关闭时页面零外部请求 */ %>
+<% if (vt_pv && vt_pv.enabled) { %>
+<script type="text/javascript" src="<%- esc_url(url_for('/js/post-views.js')) %>?v=<%= config.asset_version || '1' %>" defer></script>
+<% } %>
+
+<% /* 点赞（zan）：脚本统一在页脚加载（统计要覆盖全站），这里只输出按钮容器 */ %>
+
+<% /* get_footer() */ %>
+<%- partial('_partial/footer') %>

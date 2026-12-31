@@ -1,0 +1,34 @@
+<%
+/**
+ * recent-comments.ejs —— 侧栏「最新评论」卡片（版式复刻 itlaoli #divComments 最新留言）
+ *
+ * 版式：头像 40px 圆形在左侧外面，一条浅灰竖向时间线 + 蓝色圆点；
+ * 右侧依次是「评论内容（14px 加粗、单行省略）/ 昵称 · 日期」。
+ * 卡片标题沿用主题其它侧栏卡片的 .widget-header / .widget-title（带图标）。
+ *
+ * 静态站拿不到评论数据：DOM 里只放标题 + 占位列表（ul.widget-box.divComments），
+ * 由 /js/newest-comments.js 调 twikoo.getRecentComments 在浏览器端注入真实评论。
+ * 主题配置：recent_comments（enable / title / limit / avatar / storage /
+ * loading_text / empty_text / error_text）。enable:false 或 Twikoo 未启用时整块不渲染。
+ */
+var rc = vt_get_config('recent_comments', {}) || {};
+var rcTw = vt_get_config('twikoo', {}) || {};
+var rcReady = vt_bool('recent_comments.enable', true) && (vt_get_config('comment_provider', 'native') === 'twikoo') && vt_bool('twikoo.enable', false) && /^https?:\/\//i.test(rcTw.env_id || '');
+%>
+<% if (rcReady) { %>
+<div class="widget-container vt-recent-comments" id="card-newest-comments"
+     data-recent-comments="1"
+     data-limit="<%= parseInt(rc.limit, 10) > 0 ? parseInt(rc.limit, 10) : 6 %>"
+     data-avatar="<%= rc.avatar === false ? 'false' : 'true' %>"
+     data-storage="<%= parseInt(rc.storage, 10) > 0 ? parseInt(rc.storage, 10) : 10 %>"
+     data-loading="<%- esc_attr(rc.loading_text || '加载中...') %>"
+     data-empty="<%- esc_attr(rc.empty_text || '暂无评论') %>"
+     data-error="<%- esc_attr(rc.error_text || '评论加载失败，请稍后再试') %>">
+  <div class="widget-header">
+    <h2 class="widget-title"><%- vt_section_title(rc.title || '最新评论', 'fas fa-comment-dots') %></h2>
+  </div>
+  <ul class="widget-box divComments">
+    <li class="vt-rc-placeholder"><%- esc_html(rc.loading_text || '加载中...') %></li>
+  </ul>
+</div>
+<% } %>

@@ -1,0 +1,258 @@
+/**
+ * mobile-user-card.css —— 手机端汉堡包菜单顶部「站长名片」
+ *
+ * 1:1 复刻 itlaoli 卡片观感（见目标截图）：
+ *   背景图铺顶 → 圆形头像跨在背景图下沿 → 昵称 + 橙色V →
+ *   两行简介 → 三栏统计（数字大 / 标签小 / 竖线分隔）。
+ *
+ * 复用 user-widget.ejs 的 DOM（与桌面端同一份 user_card 配置），
+ * 仅在本作用域内重排，不影响桌面侧栏同名卡片。
+ *
+ * 布局说明：
+ *   名片用「流式竖排 + 背景图按原图 2.5:1 比例」实现。
+ *   此前背景是写死 112px 高，而卡片宽度随菜单 65vw 伸缩 ——
+ *   宽屏（平板/预览面板）下容器比 4:1 还扁，object-fit:cover 会把
+ *   原图上下各切掉一大截（飞起的男孩、右侧「加油！」都没了）；
+ *   窄屏手机下又左右各切 23%。
+ *   现在背景图用 aspect-ratio: 800 / 320 完整显示，头像绝对定位在背景图内
+ *   （底边对齐「加油！」底边），文字/统计走正常流式，任意宽度都不再裁图。
+ */
+
+/* 名片容器：菜单是 flex column + align-items:center，这里撑满宽度并留内边距 */
+.header.mobile .mobile-user-card-wrap {
+  width: 100%;
+  padding: 6px 14px 14px;
+  box-sizing: border-box;
+  /* 作为尺寸容器：头像用 cqw 跟随卡片宽度换算「加油！」在背景图里的位置（800×320 原图，字底在 271/320 = 84.7% 处） */
+  container-type: inline-size;
+}
+
+/* 菜单列表按内容高度排布，不单独滚动（整个抽屉 .mobile-menu 统一自上而下滚动） */
+.header.mobile .mobile-menu .mobile-ul {
+  height: auto;
+  min-height: 0;
+  flex: 0 0 auto;
+}
+
+/* ===== 卡片本体：流式竖排 ===== */
+.header.mobile .mobile-user-card-wrap .card-info {
+  position: relative;
+  height: auto;
+  padding-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
+}
+
+/* ===== 背景图：按原图 800×320（2.5:1）完整显示，不裁切；下沿渐变淡出 ===== */
+.header.mobile .mobile-user-card-wrap .card-info .card-info-bg {
+  position: relative;
+  top: auto;
+  left: auto;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 800 / 320;
+  flex: 0 0 auto;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 62%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 62%, transparent 100%);
+}
+
+.header.mobile .mobile-user-card-wrap .card-info .card-info-bg img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center;
+}
+
+/* ===== 头像：对齐 itlaoli 目标站的位置与比例 =====
+   目标站实测：侧栏卡宽约 325px，背景 125px 高；头像 80×80（border-box，
+   内含 5px 半透明白边 rgba(255,255,255,.88)）；.user-bgif{padding-top:50px}
+   托住 img（margin:0 auto 水平居中）→
+     头像 top  = 50/125 = 40% 背景高；
+      头像底 = 130/125 = 104% 背景高（刚好探出背景下沿 4%）；
+      头像尺寸 = 80/125 = 64% 背景高；白边 = 5/80 = 6.25% 头像。
+   本卡片背景高 = 卡片宽 × 0.4，换算成容器单位：
+     尺寸 0.64×0.4 = 25.6cqw，top 0.40×0.4 = 16cqw，白边 1.6cqw。 */
+.header.mobile .mobile-user-card-wrap .card-info .author-avatar {
+  position: absolute;
+  top: 50px;
+  top: 16cqw;
+  left: 50%;
+  right: auto;
+  bottom: auto;
+  transform: translateX(-50%);
+  margin: 0;
+  width: 80px;
+  width: 25.6cqw;
+  height: 80px;
+  height: 25.6cqw;
+  box-sizing: border-box;
+  border: 5px solid rgba(255, 255, 255, 0.88);
+  border-width: 1.6cqw;
+  background: rgba(255, 255, 255, 0.88);
+  z-index: 1;
+}
+
+/* 头像右下角橙色V徽章：覆盖 user-card.css 的勾号角标（content 换成字母 V，定位沿用 bottom/right:0） */
+.header.mobile .mobile-user-card-wrap .card-info .author-avatar.has-certification::before {
+  content: 'V';
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  width: 7.68cqw;
+  height: 20px;
+  height: 7.68cqw;
+  border-width: 2px;
+  border-width: 0.8cqw;
+  bottom: -1px;
+  right: -1px;
+  background-color: var(--vt-color-primary);
+  color: #fff;
+  font-family: inherit;
+  font-size: 11px;
+  font-size: 4.2cqw;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* 昵称：头像正下方，深色加粗居中 */
+.header.mobile .mobile-user-card-wrap .card-info .author-info-name {
+  position: relative;
+  top: auto;
+  left: auto;
+  right: auto;
+  width: 100%;
+  margin-top: 10px;
+  margin-top: 3.2cqw;
+  padding: 0 10px;
+  box-sizing: border-box;
+  color: var(--vt-text-color);
+  text-shadow: none;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 700;
+}
+
+/* 简介：允许两行，居中，超出省略 */
+.header.mobile .mobile-user-card-wrap .card-info .author-info-desc {
+  position: relative;
+  top: auto;
+  left: auto;
+  right: auto;
+  width: 100%;
+  margin-top: 6px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* 三栏统计：底部平分，带竖线分隔（对齐 itlaoli 观感） */
+.header.mobile .mobile-user-card-wrap .card-info .blog-info {
+  position: relative;
+  top: auto;
+  left: auto;
+  right: auto;
+  width: 100%;
+  margin-top: 12px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  display: flex;
+  gap: 0;
+  justify-content: space-between;
+}
+
+.header.mobile .mobile-user-card-wrap .card-info .blog-info a {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border-right: 1px solid var(--vt-bg-color-grey, rgba(0, 0, 0, 0.06));
+}
+
+.header.mobile .mobile-user-card-wrap .card-info .blog-info a:last-child {
+  border-right: 0;
+}
+
+.header.mobile .mobile-user-card-wrap .card-info .blog-info .blog-info-num {
+  font-size: 15px;
+  line-height: 18px;
+  font-weight: 700;
+}
+
+.header.mobile .mobile-user-card-wrap .card-info .blog-info .blog-info-headline {
+  font-size: 11px;
+  line-height: 14px;
+  margin-left: 0;
+}
+
+/* 底部两个按钮在窄菜单里去掉，避免和统计挤在一起（itlaoli 卡片亦无按钮） */
+.header.mobile .mobile-user-card-wrap .card-info .card-btns {
+  display: none;
+}
+
+/* 有名片时：关闭按钮移到名片右上角，位于功能图标（三点社交钮）右侧，留 12px 间距防误触；
+   与社交圆钮统一为 22px 半透明白底 + 背景模糊的玻璃圆按钮。
+   .action-widget 脱离文档流后，名片自然顶到菜单顶部 */
+.header.mobile .mobile-menu.has-mobile-card .action-widget {
+  position: absolute;
+  top: 14px;
+  right: 22px;
+  left: auto;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  justify-content: center;
+  z-index: 10;
+}
+
+.header.mobile .mobile-menu.has-mobile-card .action-widget .action-button {
+  margin-left: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.36);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: #fff;
+}
+
+.header.mobile .mobile-menu.has-mobile-card .action-widget .action-button:hover {
+  background: rgba(255, 255, 255, 0.62);
+}
+
+.header.mobile .mobile-menu.has-mobile-card .action-widget .action-button i {
+  font-size: 12px;
+}
+
+/* 社交圆钮在窄栏里再缩一点，避免压到居中头像；
+   right 改为 42px：让出右上角关闭按钮的位置，两者相距约 12px 防误触 */
+.header.mobile .mobile-user-card-wrap .card-info .author-info-social {
+  top: 8px;
+  right: 42px;
+  gap: 3px;
+}
+
+.header.mobile .mobile-user-card-wrap .card-info .author-info-social .social-icons {
+  gap: 3px;
+}
+
+.header.mobile .mobile-user-card-wrap .card-info .author-info-social .social-icons a,
+.header.mobile .mobile-user-card-wrap .card-info .author-info-social .more-info {
+  width: 22px;
+  height: 22px;
+  font-size: 10px;
+}

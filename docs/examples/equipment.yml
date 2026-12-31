@@ -1,0 +1,14 @@
+# 复制到站点目录：source/_data/equipment.yml
+# 装备页（source/equipment/index.md 设置 layout: equipment，地址 /equipment/）
+# 分组结构：good_things -> equipment_list。
+
+- class_name: 桌面好物
+  description: 提升阅读与写作幸福感的小物件
+  good_things:
+    - equipment_list:
+        - name: 示例机械键盘
+          platform: other       # tb / jd / pdd（电商卡）| other（普通外链卡，不带广告角标）
+          reason: 手感清脆，码字久了也不累
+          price: "399"
+          link: https://example.com/item
+          tag: 自用推荐

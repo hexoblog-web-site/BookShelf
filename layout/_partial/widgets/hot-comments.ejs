@@ -1,0 +1,65 @@
+<%
+/**
+ * hot-comments.ejs —— 侧栏「热评文章」（1:1 复刻 itlaoli #side_con）
+ *
+ * 版式：左 100×75 缩略图（1px 边框、2px 圆角）+ 右侧两行标题（14px / 500 / #555）
+ * + 下方「评论：N」；序号角标压在缩略图左上角（1 红 / 2 橙 / 3 绿 / 4 起灰）。
+ *
+ * 数据：
+ *   - 首屏兜底：生成期先按发布日期倒序放 count 篇，保证无 JS 时卡片不空白；
+ *   - 实时排行：source/js/hot-comments.js 读取 /random-posts.json 的全站文章池，
+ *     向 Twikoo 批量查询每篇评论数（GET_COMMENTS_COUNT），按评论数倒序重排。
+ *
+ * 标题 / 图标 / 条数来自 _config.yml 的 sections.popular
+ * （标题「热评文章」、图标 fa-solid fa-ranking-star、num 4）。
+ */
+var title = vt_get_config('popular_title', '热评文章');
+var icon  = vt_get_config('popular_icon', 'fa-solid fa-ranking-star');
+var num   = parseInt(vt_get_config('popular_num', 4), 10);
+if (isNaN(num) || num <= 0) num = 4;
+
+var default_image = vt_get_config('default_image', '/images/default-cover.webp');
+
+/* 首页由 vt_home_plan() 统一分配（剔除主列表 / 轮播 / 导读 / 博客模板 /
+   图文资讯 / 手机抽屉已占用的文章，避免重复曝光）；非首页仍取最新 num 篇。
+   有 Twikoo 时前端 hot-comments.js 会按评论数重排，并同样避开页面已展示的文章 */
+var vt_hot_plan = vt_home_plan();
+var fallback_posts = [];
+if (vt_hot_plan && vt_hot_plan.sideHotPosts) {
+    fallback_posts = vt_hot_plan.sideHotPosts;
+} else {
+    fallback_posts = vt_posts_cached('pub_date_desc').slice(0, num);
+}
+
+function hotThumb(p) {
+    var raw = p.cover || p.banner || '';
+    return url_for(raw ? vt_thumb_url(raw) : default_image);
+}
+%>
+<div class="widget-container vt-hot-comments"
+     id="wz_hot_comments"
+     data-hot-comments="1"
+     data-count="<%= num %>"
+     data-pool="<%- esc_url(url_for('/random-posts.json')) %>?v=<%= config.asset_version || '1' %>"
+     data-default-thumb="<%- esc_url(url_for(default_image)) %>">
+    <div class="widget-header">
+        <h2 class="widget-title"><%- vt_section_title(title, icon) %></h2>
+    </div>
+    <ul class="side_con">
+        <% fallback_posts.forEach(function(p, idx){ %>
+        <li>
+            <a href="<%- esc_url(url_for(p.path)) %>" title="<%- esc_attr(p.title || '') %>">
+                <div class="hotcom-img">
+                    <img src="<%- esc_url(hotThumb(p)) %>" alt="<%- esc_attr(p.title || '') %>" width="160" height="90" loading="lazy"
+                         onerror="this.onerror=null;this.src='<%- esc_url(url_for(default_image)) %>';">
+                </div>
+                <div class="hotcom-left">
+                    <h3 class="hot-com-title"><span class="<%= idx < 3 ? 'num' + (idx + 1) : '' %>" aria-hidden="true"><%= idx + 1 %></span><%- esc_html(p.title || '') %></h3>
+                    <div class="hot-com-clock">评论：0</div>
+                </div>
+            </a>
+        </li>
+        <% }); %>
+    </ul>
+</div>
+<% /* hot-comments.js 由页脚 widget-loader.js 检测到 [data-hot-comments] 后按需加载一次 */ %>

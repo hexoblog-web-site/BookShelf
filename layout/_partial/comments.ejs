@@ -1,0 +1,61 @@
+<%
+/**
+ * comments.ejs —— 文章评论区
+ *
+ * 仅支持 Twikoo（自建服务）：
+ *   comment_provider: twikoo
+ *   twikoo.enable: true
+ *   twikoo.env_id: https://你的-twikoo-服务地址
+ *
+ * 其余情况（comment_provider: none、未开启 Twikoo、或单页 front-matter 写 comments: false）一律不输出评论区。
+ * WordPress 原生评论依赖动态服务端后端，在 Hexo 静态站下只会显示
+ * 一个提交不了的假表单，已从主题中彻底移除。
+ */
+var twikoo_cfg = vt_get_config('twikoo', {}) || {};
+var use_twikoo = (!page || page.comments !== false)
+    && vt_get_config('comment_provider', 'none') === 'twikoo'
+    && vt_bool('twikoo.enable', false)
+    && !!twikoo_cfg.env_id;
+
+var twikoo_opts = {
+  envId: twikoo_cfg.env_id || '',
+  el: '#tcomment',
+  lang: twikoo_cfg.lang || 'zh-CN'
+};
+if (twikoo_cfg.path) twikoo_opts.path = twikoo_cfg.path;
+if (twikoo_cfg.visitor) twikoo_opts.visitor = true;
+%>
+<% if (use_twikoo) { %>
+<div class="comments-area twikoo-area" id="comments">
+	<h2 class="comments-title"><i class="fa-solid fa-comment-dots vt-section-icon" aria-hidden="true"></i><span>评论</span></h2>
+	<div id="tcomment" class="twikoo-container">
+		<div class="twikoo-placeholder">正在加载评论…</div>
+	</div>
+</div>
+
+<script src="<%- esc_url(url_for(twikoo_cfg.js || '/lib/twikoo/twikoo.min.js')) %>?v=<%= config.asset_version || '1' %>" defer></script>
+<script>
+(function () {
+	/* 等 defer 的 twikoo.min.js 执行完（DOMContentLoaded 之前）再 init */
+	function boot() {
+		var box = document.getElementById('tcomment');
+		if (typeof twikoo === 'undefined') {
+			if (box) box.innerHTML = '<div class="twikoo-placeholder">评论组件加载失败，请刷新重试。</div>';
+			return;
+		}
+		var p = twikoo.init(<%- json_safe(twikoo_opts) %>);
+		if (p && typeof p.catch === 'function') {
+			p.catch(function (err) {
+				console.error('[twikoo]', err);
+				if (box) box.innerHTML = '<div class="twikoo-placeholder">评论加载失败，请稍后重试。</div>';
+			});
+		}
+	}
+	if (document.readyState === 'loading') {
+		document.addEventListener('DOMContentLoaded', boot);
+	} else {
+		boot();
+	}
+})();
+</script>
+<% } %>

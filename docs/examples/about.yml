@@ -1,0 +1,59 @@
+# 复制到站点目录：source/_data/about.yml
+# 关于页（layout: about）数据文件；任意小节整段删掉，页面对应区块即不显示。
+
+title: 关于我们
+subtitle: 记录生活，分享热爱
+description: 这里介绍这个博客的作者、建站初衷与联系方式。
+
+profile:
+  avatar: /images/avatar-default.svg
+  name: 你的昵称
+  desc: 热爱阅读与写作，在这里记录日常思考、学习笔记与生活点滴。
+  tags:
+    - 阅读
+    - 写作
+    - 记录
+
+story:
+  title: 关于我
+  paragraphs:
+    - 欢迎来到这个小站。我习惯把读到的好书、想到的灵感和踩过的坑都写下来。
+    - 如果这些文字恰好也帮到了你，欢迎通过友链或留言与我交流。
+  sign: 与你共勉
+
+ten_years:
+  title: 十年之约
+  start: "2026-01-01"     # 起算日（YYYY-MM-DD），运行天数与进度按它自动计算
+  years: 10
+  subtitle: 把一件事认真做很久
+
+timeline:
+  title: 建站历程
+  items:
+    - date: "2026-01-01"
+      text: 博客开张——搭建了这个小小的角落，希望把字句写得长久一些。
+
+stats:
+  title: 站点数据
+  items:
+    - { label: 文章, auto: posts, unit: "篇", icon: aboutDoc }
+    - { label: 分类, auto: categories, unit: "个", icon: aboutFolder }
+    - { label: 标签, auto: tags, unit: "个", icon: aboutTag }
+    - { label: 运行天数, auto: days, unit: "天", icon: aboutCalendar }
+
+reader:
+  title: 关于读者
+  paragraphs:
+    - 谢谢你在这里停留。愿每一篇文字，都能给你带来片刻的收获或安宁。
+
+contact:
+  title: 联系与足迹
+  items:
+    - name: 文章归档
+      desc: 按时间翻阅所有文章
+      url: /archives/
+      icon: aboutBox
+    - name: GitHub
+      desc: 在 GitHub 找到我
+      url: https://github.com/your-username
+      icon: github

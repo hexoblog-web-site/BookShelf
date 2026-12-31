@@ -1,0 +1,508 @@
+/**
+ * mobile-menu.css —— 手机端汉堡包菜单「栏目列表」
+ *
+ * 借用侧栏「文章分类」的调用样式：灰底圆角卡片 + 独立边框 + 左侧图标。
+ * 布局（2026-12-22 应用户要求）：
+ *   首页（首项）单独通栏一行，带图标、圆角边框，字号/内边距略大；
+ *   余下分类两个一行，每个分类各自带独立圆角边框；
+ *   宝藏（含子菜单）收起时与其它分类两列并排，展开时横跨整行，
+ *   子菜单为两列小圆角胶囊。
+ */
+
+/* 整个抽屉自上而下滚动：名片、栏目、热评文章、底部工具条同处一个滚动流，
+   不再固定名片与工具条；内容短于一屏时靠工具条 margin-top:auto 贴底 */
+.header.mobile .mobile-menu {
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    justify-content: flex-start;
+}
+.header.mobile .mobile-menu::-webkit-scrollbar {
+    display: none;
+    width: 0;
+}
+
+/* 列表改为两列网格（覆盖 style.css 的固定高度与外层滚动设置） */
+.header.mobile .mobile-menu .mobile-ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    align-content: start;
+    padding: 12px 14px 8px;
+    margin-top: 0;
+    height: auto;
+    min-height: 0;
+    flex: 0 0 auto; /* 栏目按内容高度排布，随整个抽屉一起滚动 */
+    overflow: visible;
+}
+
+/* 每个分类：独立圆角卡片 + 图标 + 文字居中 */
+.header.mobile .mobile-ul > li.menu-item {
+    width: auto;
+    margin: 0;
+    min-width: 0;
+    line-height: normal;
+}
+.header.mobile .mobile-ul > li.menu-item > a {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 10px 6px;
+    border: 1px solid var(--vt-border-color);
+    border-radius: 10px;
+    background-color: var(--vt-bg-color-grey);
+    color: var(--vt-text-color);
+    font-size: 13px;
+    line-height: 1.2;
+    text-align: center;
+    white-space: nowrap;
+    transition: color .2s, border-color .2s, box-shadow .2s, transform .18s ease;
+}
+.header.mobile .mobile-ul > li.menu-item > a:hover,
+.header.mobile .mobile-ul > li.menu-item > a:focus-visible {
+    color: var(--vt-color-primary);
+    border-color: var(--vt-color-primary);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .12);
+}
+.header.mobile .mobile-ul > li.menu-item > a i.nav-icon {
+    position: static;
+    margin-right: 0;
+    font-size: 13px;
+    line-height: 1;
+}
+
+/* 首页：单独通栏一行 */
+.header.mobile .mobile-ul > li.menu-item:first-child {
+    grid-column: 1 / -1;
+}
+.header.mobile .mobile-ul > li.menu-item:first-child > a {
+    padding: 12px 14px;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 600;
+}
+.header.mobile .mobile-ul > li.menu-item:first-child > a i.nav-icon {
+    font-size: 15px;
+}
+
+/* 带子菜单的「宝藏」：折叠箭头归位；展开时占满整行 */
+.header.mobile .mobile-ul > li.menu-item-has-children > a > i:not(.nav-icon) {
+    position: static;
+    margin-left: 2px;
+    font-size: 11px;
+    line-height: 1;
+    transition: transform .2s;
+}
+.header.mobile .mobile-ul > li.menu-item-has-children.active {
+    grid-column: 1 / -1;
+}
+.header.mobile .mobile-ul > li.menu-item-has-children.active > a > i:not(.nav-icon) {
+    transform: rotate(180deg);
+}
+
+/* 子菜单：两列小圆角胶囊（白底 + 细边框，与顶层灰底区分） */
+.header.mobile .mobile-ul > li.menu-item-has-children > .child-menu {
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+}
+.header.mobile .mobile-ul > li.menu-item-has-children.active > .child-menu {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+.header.mobile .mobile-ul .child-menu > li.menu-item {
+    width: auto;
+    margin: 0;
+    min-width: 0;
+    line-height: normal;
+}
+.header.mobile .mobile-ul .child-menu > li.menu-item > a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 8px 6px;
+    border: 1px solid var(--vt-border-color);
+    border-radius: 8px;
+    background-color: var(--vt-bg-color-card);
+    color: var(--vt-text-color);
+    font-size: 13px;
+    line-height: 1.2;
+    text-align: center;
+    white-space: nowrap;
+}
+.header.mobile .mobile-ul .child-menu > li.menu-item > a:hover,
+.header.mobile .mobile-ul .child-menu > li.menu-item > a:focus-visible {
+    color: var(--vt-color-primary);
+    border-color: var(--vt-color-primary);
+}
+
+/* ============================================================
+ * 紧凑文章列表（热评文章 / 随机文章共用 .mobile-article-list）
+ * 热评文章在栏目分类下方、随机文章在最新评论下方；均随整个抽屉一起滚动。
+ * 热评复用侧栏 hot-comments 的 DOM 与 data-* 契约（widgets/hot-comments.ejs），
+ * 抽屉内收紧：72×41 缩略图 + 12.5px 两行标题 + 11px 辅助行（评论数 / 日期），
+ * 最多 3 条，沿用 side-widgets.css 的序号角标配色与暗色规则。
+ * ============================================================ */
+.header.mobile .mobile-menu .mobile-article-list {
+    flex: 0 0 auto;
+    width: 100%;
+    box-sizing: border-box;
+    padding-bottom: 6px;
+}
+.header.mobile .mobile-menu .mobile-article-list .mobile-hot-title,
+.header.mobile .mobile-menu .mobile-recent-comments .mobile-rc-title {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 14px 8px;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--vt-text-color-grey);
+}
+.header.mobile .mobile-menu .mobile-article-list .mobile-hot-title i,
+.header.mobile .mobile-menu .mobile-recent-comments .mobile-rc-title i {
+    font-size: 12px;
+    line-height: 1;
+    color: var(--vt-color-primary);
+}
+.header.mobile .mobile-menu .mobile-article-list .side_con {
+    list-style: none;
+    margin: 0;
+    padding: 0 14px;
+}
+.header.mobile .mobile-menu .mobile-article-list .side_con > li {
+    position: relative;
+    overflow: hidden;
+    box-sizing: border-box;
+    height: auto;
+    margin: 0;
+    padding: 8px 0;
+    line-height: normal;
+    border-bottom: 1px solid var(--vt-border-color);
+}
+.header.mobile .mobile-menu .mobile-article-list .side_con > li:last-child {
+    border-bottom-color: transparent;
+}
+.header.mobile .mobile-menu .mobile-article-list .side_con > li > a {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    height: auto;
+    line-height: normal;
+    color: inherit;
+    text-decoration: none;
+}
+.header.mobile .mobile-menu .mobile-article-list .hotcom-img {
+    float: none;
+    flex: 0 0 auto;
+    width: 72px;
+    height: 41px;
+    margin: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: 4px;
+    background: var(--vt-bg-color-grey, #f8f9fa);
+}
+.header.mobile .mobile-menu .mobile-article-list .hotcom-left {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-align: left;
+}
+.header.mobile .mobile-menu .mobile-article-list .hot-com-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    font-size: 12.5px;
+    font-weight: 400;
+    line-height: 1.36;
+    text-align: left;
+    word-break: break-word;
+}
+.header.mobile .mobile-menu .mobile-article-list .hot-com-title span {
+    position: absolute;
+    left: 0;
+    top: 8px;
+    margin: 0;
+    padding: 0 4px;
+    border-radius: 4px 0 4px 0;
+    font-size: 10px;
+    line-height: 1.7;
+}
+.header.mobile .mobile-menu .mobile-article-list .hot-com-clock {
+    margin-top: 3px;
+    font-size: 11px;
+    line-height: 1.3;
+    text-align: left;
+}
+
+/* 随机文章：复用紧凑文章列表，仅标题行右侧多一个「换一批」小圆角按钮 */
+.header.mobile .mobile-menu .mobile-random-posts .mobile-list-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 14px 8px;
+}
+.header.mobile .mobile-menu .mobile-random-posts .mobile-list-head .mobile-hot-title {
+    padding: 0;
+}
+.header.mobile .mobile-menu .mobile-random-posts .mobile-random-refresh {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    margin: 0;
+    padding: 2px 8px;
+    border: 1px solid var(--vt-border-color);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--vt-text-color-grey, #999);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 400;
+    line-height: 1.4;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: color .2s, border-color .2s;
+}
+.header.mobile .mobile-menu .mobile-random-posts .mobile-random-refresh:hover,
+.header.mobile .mobile-menu .mobile-random-posts .mobile-random-refresh:focus-visible {
+    color: var(--vt-color-primary);
+    border-color: var(--vt-color-primary);
+}
+.header.mobile .mobile-menu .mobile-random-posts .mobile-random-refresh i {
+    font-size: 11px;
+    line-height: 1;
+}
+@keyframes vt-mobile-random-spin {
+    to { transform: rotate(360deg); }
+}
+.header.mobile .mobile-menu .mobile-random-posts .mobile-random-refresh.is-spinning i {
+    animation: vt-mobile-random-spin .5s ease;
+}
+
+/* ============================================================
+ * 最新评论（热评文章下方，随整个抽屉一起滚动）
+ * 复用侧栏 recent-comments.ejs 的 DOM 与 Twikoo 数据契约（data-recent-comments），
+ * 抽屉内收窄时间线：28px 圆头像 + 12.5px 两行评论 + 11px 昵称/日期，最多 3 条
+ * ============================================================ */
+.header.mobile .mobile-menu .mobile-recent-comments {
+    flex: 0 0 auto;
+    width: 100%;
+    box-sizing: border-box;
+    padding-bottom: 6px;
+}
+.header.mobile .mobile-menu .mobile-recent-comments .divComments {
+    position: relative;
+    list-style: none;
+    margin: 0 14px 0 56px;
+    padding: 0;
+    border-left: 1px solid var(--vt-border-color, #ededed);
+    letter-spacing: normal;
+}
+.header.mobile .mobile-menu .mobile-recent-comments .vt-rc-placeholder {
+    list-style: none;
+    margin: 8px 0 8px -42px;
+    padding: 0;
+    border: 0;
+    color: var(--vt-text-color-grey, #999);
+    font-size: 12px;
+    line-height: 1.6;
+    text-align: center;
+}
+.header.mobile .mobile-menu .mobile-recent-comments .side-new-comments {
+    position: relative;
+    z-index: 1;
+    box-sizing: border-box;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.header.mobile .mobile-menu .mobile-recent-comments .side-new-comments:last-child {
+    height: auto;
+    padding-bottom: 0;
+    margin-bottom: 0;
+}
+/* 时间线圆点（压在线条上，与首行评论文字齐平） */
+.header.mobile .mobile-menu .mobile-recent-comments .side-new-comments strong {
+    position: absolute;
+    left: -4px;
+    top: 15px;
+    z-index: 2;
+    display: block;
+    box-sizing: border-box;
+    width: 6px;
+    height: 6px;
+    margin: 0;
+    padding: 0;
+    border: 1px solid #4593FF;
+    border-radius: 10px;
+    background: var(--vt-bg-color-card, #fff);
+    font-weight: 400;
+}
+/* 线条连向头像的短横线 */
+.header.mobile .mobile-menu .mobile-recent-comments .side-new-comments b {
+    position: absolute;
+    z-index: 2;
+    top: 17px;
+    left: -15px;
+    display: block;
+    width: 13px;
+    height: 1px;
+    background: var(--vt-border-color, #ddd);
+}
+.header.mobile .mobile-menu .mobile-recent-comments .newComments-info {
+    position: static;
+    left: auto;
+    right: auto;
+    top: auto;
+    padding: 8px 0 8px 12px;
+    word-break: break-all;
+}
+.header.mobile .mobile-menu .mobile-recent-comments .newComments-deanxz {
+    position: absolute;
+    left: -45px;
+    top: 8px;
+    width: 28px;
+    text-align: center;
+    color: #999;
+    font-size: 12px;
+}
+.header.mobile .mobile-menu .mobile-recent-comments .newComments-deanxz img {
+    display: block;
+    box-sizing: border-box;
+    width: 28px;
+    height: 28px;
+    margin: 0 auto;
+    padding: 0;
+    border-radius: 50%;
+    object-fit: cover;
+    transition: transform 0.3s ease;
+}
+.header.mobile .mobile-menu .mobile-recent-comments .newComments-text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    max-height: none;
+    margin-top: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 12.5px;
+    font-weight: 400;
+    line-height: 1.45;
+}
+.header.mobile .mobile-menu .mobile-recent-comments .newComments-text a {
+    font-size: 12.5px;
+    font-weight: 400;
+    line-height: 1.45;
+    letter-spacing: normal;
+}
+.header.mobile .mobile-menu .mobile-recent-comments .newComments-mary {
+    position: relative;
+    margin-top: 2px;
+    overflow: hidden;
+    color: var(--vt-text-color-grey, #999);
+    font-size: 11px;
+    line-height: 1.35;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.header.mobile .mobile-menu .mobile-recent-comments .newComments-mary .spot {
+    padding: 0 8px 0 4px;
+}
+.header.mobile .mobile-menu .mobile-recent-comments .newComments-mary .spot::after {
+    top: 7px;
+}
+
+/* ============================================================
+ * 底部工具条：夜间模式 / RSS / 反馈
+ * 三等分并排、高 44px，样式与上方卡片同源；底部让出 iPhone 手势条
+ * ============================================================ */
+.header.mobile .mobile-menu .mobile-toolsbar {
+    flex: 0 0 auto;
+    margin-top: auto; /* 内容短于一屏时工具条贴抽屉底；内容超出时随内容一起滚 */
+    width: 100%;
+    box-sizing: border-box;
+    display: flex;
+    gap: 6px;
+    padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px));
+}
+.header.mobile .mobile-menu .mobile-tool {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    box-sizing: border-box;
+    height: 44px;
+    padding: 0 2px;
+    border: 1px solid var(--vt-border-color);
+    border-radius: 10px;
+    background-color: var(--vt-bg-color-grey);
+    color: var(--vt-text-color);
+    font: inherit;
+    font-size: 12px;
+    line-height: 1.2;
+    white-space: nowrap;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+    transition: color .2s, border-color .2s, box-shadow .2s;
+}
+.header.mobile .mobile-menu .mobile-tool i {
+    font-size: 12px;
+    line-height: 1;
+}
+.header.mobile .mobile-menu .mobile-tool:hover,
+.header.mobile .mobile-menu .mobile-tool:focus-visible {
+    color: var(--vt-color-primary);
+    border-color: var(--vt-color-primary);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .12);
+}
+
+/* 夜间模式图标：亮色显示月亮，切到暗色后显示太阳（与顶栏 .dark-mode-button 状态同步） */
+.header.mobile .mobile-menu .mobile-tool.dark-mode-button .mt-sun { display: none; }
+.header.mobile .mobile-menu .mobile-tool.dark-mode-button.dark .mt-moon { display: none; }
+.header.mobile .mobile-menu .mobile-tool.dark-mode-button.dark .mt-sun { display: inline-block; }
+
+/* 窄屏（≤380 / ≤340）：三等分工具条文字不收字，只收字号与间距，
+   保证 360 / 320 宽也不横向溢出或截断 */
+@media only screen and (max-width: 380px) {
+    .header.mobile .mobile-menu .mobile-tool {
+        gap: 3px;
+        padding: 0 1px;
+        font-size: 11px;
+    }
+    .header.mobile .mobile-menu .mobile-tool i {
+        font-size: 11px;
+    }
+}
+@media only screen and (max-width: 340px) {
+    .header.mobile .mobile-menu .mobile-tool {
+        gap: 1px;
+        padding: 0;
+        font-size: 10px;
+        letter-spacing: -0.1px;
+    }
+    .header.mobile .mobile-menu .mobile-tool i {
+        font-size: 10px;
+    }
+}

@@ -1,0 +1,485 @@
+# =============================================================================
+# BookShelf 主题默认配置
+#
+# 【重要】请勿直接修改本文件：升级主题（git pull）会覆盖它。
+# 请在站点根目录创建 _config.bookshelf.yml 覆盖你需要的选项，
+# Hexo 会自动将 _config.bookshelf.yml 深度合并到本文件之上。
+# 完整说明见 README.md 与 docs/configuration.md。
+# =============================================================================
+
+# ---------------------------------------------------------------------------
+# 1. 基础外观
+# ---------------------------------------------------------------------------
+basic_style: "#f45d1d"                 # 主题色（十六进制 / CSS 颜色值）
+dark_mode_type: "1"                    # 夜间模式：0=关闭，1=手动切换，2=跟随系统
+default_image: "/images/default-cover.webp"   # 文章无封面时的默认图（通用插画）
+share_image: "/images/default-cover.webp"     # 社交分享默认卡片图
+background_image: ""                   # 全局背景图（留空使用主题自带底纹）
+lazy_load_enabled: true                # 图片懒加载
+site_logo: ""                          # 顶部 Logo 图片；留空显示文字站名（config.title）
+site_logo_darkness: ""                 # 夜间模式 Logo；留空时复用 site_logo
+favicon: ""                            # 浏览器标签图标；留空用主题自带默认图标（也可填站点 /favicon.ico）
+sticky_header: false                   # 保留键：顶部导航始终固定吸顶不隐藏
+
+keywords: ""                           # 站点关键词兜底（优先取 seo.keywords）
+description: ""
+
+# ---------------------------------------------------------------------------
+# 2. 导航菜单
+#    只预置 Hexo 原生保证存在的路由，避免新站出现 404。
+#    添加标签页/分类页/友链页前，请先在 source/ 下创建对应页面（见 README）。
+# ---------------------------------------------------------------------------
+menu:
+  - title: "首页"
+    icon: "fa-solid fa-house"
+    url: "/"
+  - title: "文章归档"
+    icon: "fa-solid fa-box-archive"
+    url: "/archives/"
+  # 创建对应页面后可参考以下写法添加菜单（支持 children 子菜单、highlight: true 高亮）：
+  # - title: "标签"
+  #   icon: "fa-solid fa-tags"
+  #   url: "/tags/"
+  # - title: "友情链接"
+  #   icon: "fa-solid fa-link"
+  #   url: "/links/"
+  #   children:
+  #     - title: "友人动态"
+  #       url: "/fcircle/"
+
+side_menu: []
+
+# ---------------------------------------------------------------------------
+# 3. 首页板块与文章列表
+# ---------------------------------------------------------------------------
+# 轮播：slider_items 为空且 slider_auto_latest 为 true 时，自动取最新 6 篇文章作为轮播
+slider_height: 300
+slider_autoplay: true
+slider_effect: "slide"
+slider_auto_latest: true
+slider_items: []
+  # - title: "文章标题"
+  #   image: "/uploads/cover.jpg"
+  #   link: "/2026/01/01/hello-world/"
+  #   target: false
+top_items: []                          # 轮播右侧推荐位（最多显示 2 条，留空隐藏）
+  # - title: "推荐文章"
+  #   image: "/images/cover.jpg"
+  #   link: "/2026/01/01/hello-world/"
+
+notice_target: false                   # 公告链接是否新窗口打开
+notice_items: []                       # 顶部滚动公告；留空不显示公告条
+  # - title: "欢迎来到我的博客"
+  #   link: "/about/"
+
+guide_box:
+  enable: true
+  position: "last"                     # last=嵌入主列表内部 | standalone=独占一行通栏
+  title: "精选导读"
+  icon: "fa-solid fa-book-open"
+  show_mobile_cate: false
+  count: 6
+  category: []                         # 限定分类名列表；空数组表示全站
+  show_date: true
+  show_desc: true
+  desc_lines: 2
+  colors:
+    - "#2563EB"
+    - "#16A34A"
+    - "#D97706"
+    - "#7C3AED"
+    - "#E5484D"
+    - "#0891B2"
+  items: []                            # 留空时自动按分类与日期取最新文章
+
+home_gallery:
+  enable: true
+  title: "精选推荐"
+  icon: "fa-solid fa-images"
+  hero_title: "本站精选"
+  hero_desc: "认真写的每一篇，都值得被看见。"
+  hero_link: "/archives/"
+  hero_image: "/images/default-cover.webp"
+  target: ""
+  count: 6
+  list_category: ""                    # 指定分类名；留空自动从全站分配文章
+  default_cover: "/images/default-cover.webp"
+
+home_guide_cards:
+  enable: true
+  num: 6
+  limit: 0                             # 最多显示几个分类卡；0 = 不限
+  more_text: "更多"
+  categories: []                       # 分类名列表；留空自动按文章数从多到少排列
+    # - name: "技术笔记"
+    # - name: "读书笔记"
+
+# 首页列表过滤与分页
+posts_ids: []                          # 只显示这些分类下的文章（分类名）；空数组不过滤
+posts_not_in_ids: []                   # 排除这些分类下的文章（分类名）
+hot_cat_id: []
+hot_post_ids: ""
+posts_auto_load: "0"                   # 是否开启自动加载下一页（"1" 开启）
+posts_auto_load_limit: "1"             # 自动加载页数上限
+posts_per_page: 0                      # 首页每页篇数；0 = 跟随站点 _config.yml 的 per_page
+full_width: false
+list_type: "0"
+vt_columns: "3"
+
+# 首页与侧栏板块统一开关 / 标题 / 图标 / 条数
+sections:
+  slider:
+    show: true
+    paged_hide: true
+  notices:
+    show: true
+    paged_hide: true
+  hot:
+    show: false
+    paged_hide: true
+    title: "图文推荐"
+    icon: "fa-solid fa-fire"
+    num: 5
+  random:
+    show: true
+    title: "图文资讯"
+    icon: ""
+    num: 6
+  guide:
+    show: true
+    paged_hide: true
+  last:
+    show: true
+    paged_hide: false
+  gallery:
+    show: true
+    paged_hide: true
+  guide_cards:
+    show: true
+    paged_hide: true
+  links:
+    show: true
+    paged_hide: false
+    title: "友情链接"
+    icon: ""                           # 新版标题使用蓝色竖条装饰，不再输出图标（保留键位兼容旧配置）
+    subtitle: "以文会友，以友辅仁"     # 标题右侧副标题；留空则只显示标题
+    more_text: "更多"                  # 右上角「更多」文字；留空隐藏
+    more_link: "/links/"               # 「更多」链接地址；站内页面不存在时自动隐藏
+    num: 10                            # 首页最多显示几条友链：默认 10；0 = 全部；填正整数如 6 = 只取前 6 条
+    avatar: true                       # 是否显示站点图标/头像：false = 纯文字列表
+    items: []                          # 单独添加友链地址（优先级最高，见下方示例）
+      # - name: "示例站点"
+      #   url: "https://example.com"
+      #   description: "一句话介绍"
+      #   image: "/images/link.png"    # 头像/图标地址，留空用默认图标
+  popular:
+    show: true
+    title: "热评文章"
+    icon: "fa-solid fa-ranking-star"
+    num: 4
+  recent:
+    show: true
+    title: "最新文章"
+    icon: "fa-solid fa-clock-rotate-left"
+    num: 5
+  tags:
+    show: true
+    title: "文章标签"
+    icon: "fa-solid fa-tags"
+    num: 6
+  category:
+    show: true
+    title: "文章分类"
+    icon: "fa-solid fa-folder-tree"
+    num: 0
+
+# ---------------------------------------------------------------------------
+# 4. 友情链接
+#    首页（页脚上方）与 /links/ 页共用同一份友链数据，首页按以下优先级取数：
+#      1) sections.links.items：在配置里单独添加的友链地址
+#      2) 本地 source/_data/link.yml 或网络 flink_remote.url（JSON / YAML）
+#      3) 旧版 links_data（兼容保留，前两者都为空时才使用）
+#    本地数据文件格式与 Butterfly link.yml 一致：
+#    [{ class_name: "分组", link_list: [{ name, link, avatar, descr }] }]
+# ---------------------------------------------------------------------------
+links_data: []                         # 【兼容旧版】首页友链 { url, name, description, image, target }；建议改用 sections.links.items 或 link.yml
+  # - url: "https://example.com"
+  #   name: "示例站点"
+  #   description: "一句话介绍"
+  #   image: ""
+  #   target: "_blank"
+
+flink_remote:
+  enable: false                        # 是否从远程拉取友链（开启需填自己的 url）
+  url: ""                              # 远程友链地址，支持 JSON 或 YAML（如 https://example.com/link.yml）
+  cache_hours: 6                       # 本地 TTL 缓存小时数，过期才重新请求
+  bypass_cache: false                  # 拉取时是否追加时间戳绕过服务端 CDN 缓存
+  local_file: "source/_data/link.yml"  # 本地 link.yml 路径（相对站点根目录）
+
+flink:
+  error_img: "/images/link.png"
+  random: true                         # 友链页卡片是否每次刷新随机排序
+  columns: 3
+  sidebar: false
+  wall: true
+  wall_eyebrow: "友情链接"
+  wall_title: "与 {count} 位博主，互通有无"
+  banner: false
+  banner_bg: "/images/minjian.webp"
+  banner_tips: "以文会友，以友辅仁"
+  banner_btn: "去友链页"
+  banner_link: "/links/"
+  banner_label: ""
+  # 友链申请表单由 Beacon e.js 渲染：仅在 beacon.enable=true 且填写 server 时生效
+  apply: false
+  apply_title: "申请友链"
+  apply_note: "欢迎互换友链：请先添加本站，再提交你的站点信息。"
+
+# ---------------------------------------------------------------------------
+# 5. 附加页面（equipment / vignette / recommend / about）
+#    对应 source/xxx/index.md 的 front-matter 设置 layout 为同名模板
+# ---------------------------------------------------------------------------
+equipment:
+  enable: true
+  data: "equipment"                    # 读取站点 source/_data/equipment.yml
+  columns: 4
+  tips: "分享装备带来的乐趣"
+  title: "我的装备"
+  bottom_right: "友情链接"
+  bottom_right_link: "/links/"
+  top_background: "/images/friend-circle.webp"
+  error_img: "/images/default-cover.webp"
+  link_text_web: "前往官网"
+  link_text_post: "查看文章"
+  ecommerce:
+    disclosure: true
+    ad_text: "广告"
+
+vignette:
+  enable: true
+  title: "即刻短文"
+  tips: "随时随地，分享生活"
+  per_page: 8
+  avatar: "/images/avatar-default.svg"
+  like: true
+
+recommend:
+  enable: true
+  data: "recommend"                    # 读取站点 source/_data/recommend.yml
+  columns: 4
+  tips: "值得一读的东西"
+  title: "我的推荐"
+  bottom_right: "友情链接"
+  bottom_right_link: "/links/"
+  top_background: "/images/friend-circle.webp"
+  error_img: "/images/default-cover.webp"
+  link_text_web: "前往官网"
+  link_text_post: "查看文章"
+
+about:
+  enable: true
+
+term_meta: {}
+
+# ---------------------------------------------------------------------------
+# 6. 评论、点赞与外部服务（安全默认值：全部关闭且不指向任何预设第三方服务）
+# ---------------------------------------------------------------------------
+# 评论提供方：none（不输出评论区）| twikoo（同时设置 twikoo.enable: true 与自建 env_id）
+comment_provider: "none"
+twikoo:
+  enable: false
+  env_id: ""                           # 自建 Twikoo 服务地址，例如 "https://twikoo.example.com"
+  lang: "zh-CN"
+  js: "/lib/twikoo/twikoo.min.js"       # 内置 Twikoo SDK；也可填自建 CDN 地址
+  path: ""
+  visitor: false
+
+zan:
+  enable: false                        # BookShelf-Box 点赞/计数服务；开启需填自己的 server
+  server: ""                           # 例如 "https://zan.example.com"
+  js: ""                               # 留空默认取 <server>/api/js/zan.js
+  path: ""
+  once: true
+
+beacon:
+  enable: false                        # Beacon 聚合脚本（统计/友链申请/朋友圈）；开启需填自己的 server
+  server: ""                           # 例如 "https://zan.example.com"
+  moments_per: 3
+  moments_limit: 30
+  moments_sidebar: false
+  moments_banner: true
+  moments_banner_bg: "/images/minjian.webp"
+  moments_banner_tips: "以文会友，以友辅仁"
+  moments_banner_label: "朋友们最近写了什么，都在这里"
+  moments_banner_btn: "去友链页"
+  moments_banner_link: "/links/"
+
+# 文章阅读量（需设置 post_views.enable: true 并选用对应 provider）
+post_views:
+  enable: false
+  provider: "busuanzi"                 # busuanzi | vercount | waline | umami | zan | custom
+  label: "次阅读"
+  hide_on_error: true
+  min_display: 1
+  cache_minutes: 30
+  timeout_seconds: 12
+  busuanzi:
+    script: "https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"
+    id_prefix: "busuanzi"
+  vercount:
+    script: "https://events.vercount.one/js"
+    id_prefix: "vercount"
+  waline:
+    server_url: ""
+    path_field: "pathname"
+  umami:
+    endpoint: ""
+    token: ""
+    json_path: "data.pageviews"
+    method: "GET"
+  zan:
+    server: ""
+  custom:
+    url: ""
+    token: ""
+    json_path: "data.count"
+    method: "GET"
+
+# ---------------------------------------------------------------------------
+# 7. 侧栏与站长名片
+#    可选值见 layout/_partial/widgets/ 下的模板文件名
+# ---------------------------------------------------------------------------
+sidebar:
+  default-sidebar:
+    - user-widget
+    - random-posts
+    - category-list
+    - tags-widget
+    - hot-comments
+    - recent-comments
+  posts-sidebar:
+    - user-widget
+    - random-posts
+    - category-list
+    - tags-widget
+    - hot-comments
+    - recent-comments
+
+recent_comments:
+  enable: true
+  title: "最新评论"
+  limit: 6
+  avatar: true
+  storage: 10
+  loading_text: "加载中..."
+  empty_text: "暂无评论"
+  error_text: "评论加载失败，请稍后再试"
+
+user_card:
+  enable: true
+  mobile_show: true                    # 手机端汉堡菜单顶部是否显示站长名片
+  avatar: "/images/avatar-default.svg"
+  nickname: ""                         # 留空取站点 config.author
+  description: ""                      # 留空取站点 config.subtitle
+  background: "/images/user-card-bg.png"
+  hover_effect: "burst"                # burst（CSS 礼花）| gif（撒花动图）| none
+  badge: true
+  certification: ""
+  social: true
+  social_items: []                     # 留空回退到 footer 的 sns_items
+  buttons: []
+    # - icon: "fas fa-rss"
+    #   text: "订阅"
+    #   link: "/atom.xml"
+    #   target: "_blank"
+
+toc_enable: true
+toc_rows: 3
+toc_rows_hover: 6
+
+# ---------------------------------------------------------------------------
+# 8. 页脚、分享海报与悬浮工具条
+# ---------------------------------------------------------------------------
+footer_bg_type: "light"                # light | darkness
+footer_copyright: ""                   # 页脚版权 HTML；留空自动生成 © 年份 站点标题
+footer_js: ""                          # 自定义页脚 JS/HTML（原样输出）
+sns_items: []                          # 页脚社交图标
+  # - title: "GitHub"
+  #   icon: "fab fa-github"
+  #   image: "/images/sns-github.png"
+  #   link: "https://github.com/yourname"
+footer_links: []                       # 页脚文字链接 [{ title, link }]
+
+show_copyright: true                   # 文章底部原创声明
+show_copyright_text: "本文为作者原创，未经授权禁止转载。转载请保留原文链接并注明出处。"
+
+qrcode_items: []                       # 文章打赏二维码 [{ title: "微信", image: "/images/wechat-pay.png" }]
+
+backtop_widget:
+  enable: true
+  qq: ""                               # 联系 QQ 号；留空隐藏 QQ 按钮
+  wechat_qr: ""                        # 微信二维码图片路径；留空隐藏微信按钮
+  show_bottom: true
+  labels:
+    top: "返回顶部"
+    qq: "联系QQ"
+    wechat: "微信扫码"
+    bottom: "网页底部"
+
+# ---------------------------------------------------------------------------
+# 9. 广告位（默认代码留空＝不显示任何广告；填入代码即生效）
+#    位置：
+#      header        首页左栏顶部（轮播 / 公告下方）
+#      footer        首页左栏文章列表底部
+#      sidebar       侧栏（首页与各内页；移动端自动隐藏）
+#      single_top    文章正文顶部
+#      single_bottom 文章正文底部
+#    填写规则：
+#      - 只填 <位置>_code：桌面与移动共用同一份代码；
+#      - 再填 <位置>_code_pc：分端投放（移动用 _code，桌面用 _code_pc）；
+#      - 只填 <位置>_code_pc 不填 _code：仅桌面端显示；
+#      - <位置>_enable 默认 true，设 false 可临时关闭该广告位。
+#    代码按 HTML 原样输出（支持 <script> 异步广告），请只填可信代码。
+# ---------------------------------------------------------------------------
+ad_header_enable: true
+ad_header_code: ""
+ad_header_code_pc: ""
+ad_footer_enable: true
+ad_footer_code: ""
+ad_footer_code_pc: ""
+ad_sidebar_enable: true
+ad_sidebar_code: ""
+ad_sidebar_code_pc: ""
+ad_single_top_enable: true
+ad_single_top_code: ""
+ad_single_top_code_pc: ""
+ad_single_bottom_enable: true
+ad_single_bottom_code: ""
+ad_single_bottom_code_pc: ""
+
+# ---------------------------------------------------------------------------
+# 10. 阅读体验与 SEO 高级设置
+# ---------------------------------------------------------------------------
+highlight_is_on: "1"                   # 是否启用 Prism 代码高亮（仅有 <pre> 的文章才加载脚本）
+breadcrumbs_enabled: true
+
+seo:
+  keywords: ""
+  description: ""
+  auto_generate: true                  # 未写 description 时自动从正文生成
+  post_use_taxonomy: true
+  tag_noindex_max: 0                   # 文章数 <= 该值的标签页不索引（noindex）；0 = 全部允许索引
+  categories: {}                       # 指定分类的 keywords / description
+  tags: {}
+
+# ---------------------------------------------------------------------------
+# 11. 用户自定义注入（纯使用者扩展入口，主题自身资源不依赖这里）
+#     custom.css（默认 0 字节留空）、主题脚本、按需小组件脚本均由主题核心自动加载。
+#     在此覆盖注入内容不会影响主题自身的任何脚本与样式。
+#     {{asset_version}} 会替换为站点 _config.yml 的 asset_version。
+# ---------------------------------------------------------------------------
+inject:
+  head: []
+    # - <link rel="stylesheet" href="/css/user-extra.css?v={{asset_version}}">
+  bottom: []
+    # - <script src="/js/user-extra.js?v={{asset_version}}" defer></script>

@@ -1,0 +1,77 @@
+<%
+/**
+ * random-posts.ejs —— 侧栏「图文资讯」（1:1 复刻 itlaoli #side_random 随便看看）
+ *
+ * 版式：
+ *   卡片标题（沿用侧栏各卡片的 widget-header / widget-title + 图标）
+ *   + 右侧「换一换」按钮；
+ *   下方两列图文卡片：缩略图 68.666% 比例圆角 8px，标题两行截断、底部分隔线，
+ *   最后一行（最后两项）去分隔线 —— DOM 与目标站 #side_random 一致。
+ *
+ * 标题 / 图标 / 条数来自 _config.yml 的 sections.random（标题「图文资讯」、
+ * 图标沿用被删掉的「图文推荐」的 fa-solid fa-fire）。
+ *
+ * 随机逻辑：
+ *   - 首屏：生成期洗牌后取 num 篇（每次 hexo g 都会换一批）；
+ *   - 换一换：点击时懒加载 /random-posts.json（scripts/random-posts.js 生成），
+ *     由 source/js/random-posts.js 在本地洗牌重排，不刷新页面、不请求后端。
+ */
+var title = vt_get_config('random_title', '图文资讯');
+var icon  = vt_get_config('random_icon', 'fa-solid fa-fire');
+var num   = parseInt(vt_get_config('random_num', 6), 10);
+if (isNaN(num) || num <= 0) num = 6;
+
+var default_image = vt_get_config('default_image', '/images/default-cover.webp');
+
+var pool = vt_posts_cached('pub');
+
+/* 首页由 vt_home_plan() 统一分配（剔除主列表 / 轮播 / 导读 / 博客模板 /
+   手机抽屉已占用的文章，避免重复曝光）；非首页仍在生成期随机取 num 篇 */
+var vt_random_plan = vt_home_plan();
+var picks = [];
+if (vt_random_plan && vt_random_plan.sideRandomPosts) {
+    picks = vt_random_plan.sideRandomPosts;
+} else {
+    /* Fisher–Yates 洗牌，生成期随机取首屏 num 篇 */
+    for (var i = pool.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var tmp = pool[i];
+        pool[i] = pool[j];
+        pool[j] = tmp;
+    }
+    picks = pool.slice(0, Math.min(num, pool.length));
+}
+
+function randomThumb(p) {
+    var raw = p.cover || p.banner || '';
+    return url_for(raw ? vt_thumb_url(raw) : default_image);
+}
+%>
+<div class="widget-container vt-random-posts"
+     data-random-posts="1"
+     data-count="<%= num %>"
+     data-json="<%- esc_url(url_for('/random-posts.json')) %>?v=<%= config.asset_version || '1' %>"
+     data-default-thumb="<%- esc_url(url_for(default_image)) %>">
+    <div class="widget-header">
+        <h2 class="widget-title"><%- vt_section_title(title, icon) %></h2>
+        <button type="button" class="r-item-btn" aria-label="换一换" title="换一换">
+            <i class="fa-solid fa-rotate" aria-hidden="true"></i><span>换一换</span>
+        </button>
+    </div>
+    <ul class="side_random">
+        <% picks.forEach(function(p){ %>
+        <li class="r-item">
+            <div class="r-item-wrap">
+                <a class="r-thumb" href="<%- esc_url(url_for(p.path)) %>" title="<%- esc_attr(p.title || '') %>">
+                    <img src="<%- esc_url(randomThumb(p)) %>" alt="<%- esc_attr(p.title || '') %>" width="480" height="270" loading="lazy"
+                         onerror="this.onerror=null;this.src='<%- esc_url(url_for(default_image)) %>';">
+                </a>
+                <h3 class="r-title">
+                    <a href="<%- esc_url(url_for(p.path)) %>" title="<%- esc_attr(p.title || '') %>"><%- esc_html(p.title || '') %></a>
+                </h3>
+            </div>
+        </li>
+        <% }); %>
+    </ul>
+</div>
+<script src="<%- esc_url(url_for('/js/random-posts.js')) %>?v=<%= config.asset_version || '1' %>" defer></script>

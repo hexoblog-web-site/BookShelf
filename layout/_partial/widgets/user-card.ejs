@@ -1,0 +1,99 @@
+<%
+/**
+ * user-card.ejs —— 桌面侧栏「站长名片」（widgetId: user-widget 的桌面版）
+ *
+ * 1:1 复刻 www.itlaoli.com 侧栏顶部的 .widget_avatar 用户卡片：
+ *   背景图 125px 高（下沿渐隐到卡片底色）→ 80px 头像居中跨在背景下沿 →
+ *   昵称 + 橙红 V 徽章 → 两行简介 → 三栏统计（数字 / 标签，竖线分隔）。
+ *
+ * 配置仍走 _config.yml 的 user_card 段（avatar / nickname / description /
+ * background / badge），与手机端汉堡菜单名片共用同一份数据。
+ *
+ * 说明：
+ *   - 手机端菜单继续使用 widgets/user-widget.ejs（结构由 mobile-user-card.css
+ *     单独适配），本文件只用于桌面侧栏的 user-widget 条目；
+ *   - 统计项用站内真实数据：文章数 / 标签数 / 分类数（目标站为文章/评论/浏览，
+ *     静态站没有可靠的评论与浏览总数，不编造数字）；
+ *   - 样式见 source/style/side-widgets.css 的「侧栏站长名片」段。
+ */
+var cfg = vt_get_config('user_card', {}) || {};
+
+var avatar        = cfg.avatar || '/images/avatar-default.svg';
+var nickname      = cfg.nickname || config.author || 'Admin';
+var description   = (cfg.description !== undefined && cfg.description !== null && cfg.description !== '')
+    ? cfg.description
+    : (config.subtitle || '');
+var background    = cfg.background || '';
+var badge_on      = vt_bool_value(cfg.badge, true);
+var profile_link  = url_for('/about/');
+
+/* hover 特效：burst（纯 CSS 礼花）| gif（IT老李 同款撒花 GIF）| none。
+   兼容旧开关 hover_confetti: false → none，未配置时默认 burst。 */
+var fx_mode = String(cfg.hover_effect || '').toLowerCase().trim();
+if (!fx_mode) fx_mode = cfg.hover_confetti === false ? 'none' : 'burst';
+if (['burst', 'gif', 'none'].indexOf(fx_mode) === -1) fx_mode = 'gif';
+
+var fx_pieces = [];
+if (fx_mode === 'burst') {
+    var fx_palette = ['#ff4d6d', '#ff9f1c', '#ffe066', '#2ec4b6', '#4cc9f0', '#a855f7', '#ff6ba9', '#7bed9f'];
+    for (var fi = 0; fi < 36; fi++) {
+        var fx_ang = (-180 + fi * 360 / 36 + (fi % 3 - 1) * 7) * Math.PI / 180;
+        var fx_dist = 132 + (fi % 6) * 22;
+        var fx_kind = fi % 4;
+        fx_pieces.push({
+            x: Math.round(Math.cos(fx_ang) * fx_dist) + 'px',
+            y: Math.round(Math.sin(fx_ang) * fx_dist) + 'px',
+            c: fx_palette[fi % fx_palette.length],
+            w: fx_kind === 0 ? 5 : (fx_kind === 1 ? 10 : (fx_kind === 2 ? 7 : 4)),
+            h: fx_kind === 0 ? 14 : (fx_kind === 1 ? 7 : (fx_kind === 2 ? 7 : 4)),
+            r: (fi * 47) % 360,
+            s: (0.85 + (fi % 4) * 0.15).toFixed(2),
+            t: ((fi % 7) * 0.09).toFixed(2),
+            br: fx_kind === 3 ? '50%' : '2px'
+        });
+    }
+}
+
+var stats = [
+    { num: site.posts.length,      label: '文章数', link: '/archives/' },
+    { num: site.tags.length,       label: '标签数', link: '/tags/' },
+    { num: site.categories.length, label: '分类数', link: '/categories/' }
+];
+%>
+<% if (vt_bool('user_card.enable', true) && nickname) { %>
+<div class="widget-container vt-ucard<%= background ? '' : ' no-bg' %><%= fx_mode === 'none' ? '' : ' has-fx-' + fx_mode %>">
+    <div class="vt-ucard-cover"<% if (background) { %> style="background-image:url('<%- esc_url(url_for(background)) %>')"<% } %>>
+        <div class="vt-ucard-bginner">
+            <div class="vt-ucard-avatar">
+                <img src="<%- esc_url(url_for(avatar)) %>" alt="<%- esc_attr(nickname) %>" width="80" height="80">
+            </div>
+            <div class="vt-ucard-name">
+                <a href="<%- esc_url(profile_link) %>" title="<%- esc_attr(nickname) %>">
+                    <span><%- esc_html(nickname) %></span>
+                    <% if (badge_on) { %><span class="vt-ucard-v" aria-label="认证">V</span><% } %>
+                </a>
+                <% if (description) { %>
+                <p class="vt-ucard-desc" title="<%- esc_attr(description) %>"><%- esc_html(description) %></p>
+                <% } %>
+            </div>
+        </div>
+    </div>
+    <% if (fx_mode === 'burst') { %>
+    <div class="vt-fx-layer" aria-hidden="true">
+        <i class="vt-fx-ring"></i>
+        <i class="vt-fx-sheen"></i>
+        <% fx_pieces.forEach(function(p){ %>
+        <i class="vt-fx-p" style="--vt-x:<%- p.x %>;--vt-y:<%- p.y %>;--vt-c:<%- p.c %>;--vt-w:<%- p.w %>px;--vt-h:<%- p.h %>px;--vt-r:<%- p.r %>deg;--vt-s:<%- p.s %>;--vt-t:<%- p.t %>s;--vt-br:<%- p.br %>"></i>
+        <% }); %>
+    </div>
+    <% } %>
+    <div class="vt-ucard-stats">
+        <% stats.forEach(function(s){ %>
+        <a class="vt-ucard-stat" href="<%- esc_url(url_for(s.link)) %>">
+            <span class="num"><%- esc_html(s.num) %></span>
+            <span class="label"><%- esc_html(s.label) %></span>
+        </a>
+        <% }); %>
+    </div>
+</div>
+<% } %>

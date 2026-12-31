@@ -1,0 +1,220 @@
+<%
+/**
+ * mobile-menu.ejs —— 手机端汉堡包展开内容（.mobile-menu-modal）
+ *
+ * 由 header.ejs 调用：关闭按钮 + 站长名片（复用 widgets/user-widget，
+ * 同一份 user_card 配置）+ 栏目列表（vt_nav_menu）+ 热评文章 + 最新评论
+ * + 随机文章 + 底部工具条（夜间/RSS/反馈）。
+ * 滚动：整个抽屉自上而下滚动（名片、栏目、热评、最新评论、随机文章、工具条同处一个滚动流）。
+ * 样式：style/mobile-user-card.css（名片）、style/mobile-menu.css（栏目网格 / 热评 / 最新评论 / 随机文章 / 工具条）。
+ * 开关：user_card.mobile_show / user_card.enable、
+ *       sections.popular.show（热评文章，标题/图标/条数同侧栏，最多显示 3 条）。
+ */
+var vt_mobile_card = vt_bool('user_card.mobile_show', true) && vt_bool('user_card.enable', true);
+
+/* 底部工具条：夜间模式跟随 dark_mode_type；反馈入口复用 backtop_widget.qq，
+   留空时退回 /about/ 页 */
+var vt_mmenu_dark = vt_get_config('dark_mode_type', 2) != 0;
+var vt_mmenu_is_dark = vt_init_dark_mode().is_dark_mode;
+var vt_mmenu_bt = vt_get_config('backtop_widget', {}) || {};
+var vt_mmenu_qq = String(vt_mmenu_bt.qq == null ? '' : vt_mmenu_bt.qq).trim();
+var vt_mmenu_contact = vt_mmenu_qq
+    ? ('https://wpa.qq.com/msgrd?v=3&uin=' + encodeURIComponent(vt_mmenu_qq) + '&site=qq&menu=yes')
+    : url_for('/about/');
+
+/* 热评文章：与侧栏 widgets/hot-comments.ejs 同一份数据契约（data-hot-comments /
+   data-count / data-pool / data-default-thumb），由 js/hot-comments.js 一并接管排行；
+   首屏由服务端按发布日期倒序兜底，抽屉空间有限最多显示 3 条 */
+var vt_mhot_show = vt_bool('sections.popular.show', true);
+var vt_mhot_title = vt_get_config('popular_title', '热评文章');
+var vt_mhot_icon = vt_get_config('popular_icon', 'fa-solid fa-ranking-star');
+var vt_mhot_num = parseInt(vt_get_config('popular_num', 4), 10);
+if (isNaN(vt_mhot_num) || vt_mhot_num <= 0) vt_mhot_num = 4;
+if (vt_mhot_num > 3) vt_mhot_num = 3;
+var vt_mhot_default = vt_get_config('default_image', '/images/default-cover.webp');
+/* 首页由 vt_home_plan() 统一分配：剔除最新列表 / 轮播 / 导读 / 博客模板等
+   已经展示过的文章，避免抽屉里的热评与页面正文重复曝光；非首页走原逻辑 */
+var vt_home_p = vt_home_plan();
+var vt_mhot_posts = [];
+if (vt_home_p && vt_home_p.mobileHotPosts) {
+    vt_mhot_posts = vt_home_p.mobileHotPosts;
+} else {
+    vt_mhot_posts = vt_posts_cached('pub_date_desc').slice(0, vt_mhot_num);
+}
+function vt_mhot_thumb(p) {
+    var raw = p.cover || p.banner || '';
+    return url_for(raw ? vt_thumb_url(raw) : vt_mhot_default);
+}
+
+/* 最新评论：与侧栏 widgets/recent-comments.ejs 同一份配置（recent_comments + twikoo）
+   与 data-recent-comments 契约，由 js/newest-comments.js 多实例接管；抽屉最多显示 3 条 */
+var vt_mrc = vt_get_config('recent_comments', {}) || {};
+var vt_mrc_tw = vt_get_config('twikoo', {}) || {};
+var vt_mrc_ready = vt_bool('recent_comments.enable', true)
+    && vt_get_config('comment_provider', 'native') === 'twikoo'
+    && vt_bool('twikoo.enable', false)
+    && /^https?:\/\//i.test(vt_mrc_tw.env_id || '');
+var vt_mrc_limit_raw = parseInt(vt_mrc.limit, 10);
+var vt_mrc_num = (isNaN(vt_mrc_limit_raw) || vt_mrc_limit_raw <= 0) ? 3 : Math.min(vt_mrc_limit_raw, 3);
+var vt_mrc_storage = parseInt(vt_mrc.storage, 10);
+if (isNaN(vt_mrc_storage) || vt_mrc_storage <= 0) vt_mrc_storage = 10;
+
+/* 随机文章：仿热评文章版式（缩略图 + 两行标题 + 日期），首屏生成期随机挑 3 篇，
+   「换一批」由 js/mobile-random-posts.js 懒加载 /random-posts.json 本地洗牌；
+   开关沿用 sections.random.show，条数沿用 random_num（抽屉最多 3 条） */
+var vt_mrp_show = vt_bool('sections.random.show', true);
+var vt_mrp_title = '随机文章';
+var vt_mrp_icon = 'fa-solid fa-shuffle';
+var vt_mrp_num = parseInt(vt_get_config('random_num', 6), 10);
+if (isNaN(vt_mrp_num) || vt_mrp_num <= 0) vt_mrp_num = 3;
+if (vt_mrp_num > 3) vt_mrp_num = 3;
+var vt_mrp_default = vt_get_config('default_image', '/images/default-cover.webp');
+/* 首页用 vt_home_plan() 分配好的随机 3 篇（已剔除页面其它板块占用的文章） */
+var vt_mrp_posts = [];
+if (vt_home_p && vt_home_p.mobileRandomPosts) {
+    vt_mrp_posts = vt_home_p.mobileRandomPosts;
+} else {
+    var vt_mrp_pool = vt_posts_cached('pub');
+    for (var vt_mrp_i = vt_mrp_pool.length - 1; vt_mrp_i > 0; vt_mrp_i--) {
+        var vt_mrp_j = Math.floor(Math.random() * (vt_mrp_i + 1));
+        var vt_mrp_t = vt_mrp_pool[vt_mrp_i];
+        vt_mrp_pool[vt_mrp_i] = vt_mrp_pool[vt_mrp_j];
+        vt_mrp_pool[vt_mrp_j] = vt_mrp_t;
+    }
+    vt_mrp_posts = vt_mrp_pool.slice(0, vt_mrp_num);
+}
+function vt_mrp_thumb(p) {
+    var raw = p.cover || p.banner || '';
+    return url_for(raw ? vt_thumb_url(raw) : vt_mrp_default);
+}
+function vt_mrp_date(p) {
+    try {
+        return p.date && p.date.format ? p.date.format('YYYY-MM-DD') : '';
+    } catch (e) {
+        return '';
+    }
+}
+%>
+<!-- 移动端菜单 -->
+<div class="mobile-menu-modal">
+    <div class="mobile-menu<%= vt_mobile_card ? ' has-mobile-card' : '' %>">
+        <div class="action-widget">
+            <a class="action-button close" href="javascript:;">
+                <i class="fa-solid fa-xmark"></i>
+            </a>
+        </div>
+
+        <% /*
+         * 移动端顶部站长名片：复用文章页同款 user-widget（同一份 user_card 配置），
+         * 插在关闭按钮之下、菜单之上。user_card.mobile_show:false 可关闭。
+         */ %>
+        <% if (vt_mobile_card) { %>
+        <div class="mobile-user-card-wrap">
+            <%- partial('_partial/widgets/user-widget') %>
+        </div>
+        <% } %>
+
+        <% /*
+         * WP wp_nav_menu(array('menu_class' => 'mobile-ul', 'depth' => 4,
+         * 'walker' => new MyMenu())) —— inc/menu.php MyMenu Walker
+         * 转写为 vt_nav_menu()（scripts/helpers.js），菜单数据来自 _config.yml menu
+         */ %>
+        <%- vt_nav_menu(vt_get_config('menu', []), 'mobile-ul') %>
+
+        <% /* ===== 热评文章：栏目分类下方，紧凑 3 条，按评论数排行 ===== */ %>
+        <% if (vt_mhot_show && vt_mhot_posts.length) { %>
+        <div class="vt-hot-comments mobile-article-list"
+             data-hot-comments="1"
+             data-count="<%= vt_mhot_num %>"
+             data-pool="<%- esc_url(url_for('/random-posts.json')) %>?v=<%= config.asset_version || '1' %>"
+             data-default-thumb="<%- esc_url(url_for(vt_mhot_default)) %>">
+            <div class="mobile-hot-title"><%- vt_section_title(vt_mhot_title, vt_mhot_icon) %></div>
+            <ul class="side_con">
+                <% vt_mhot_posts.forEach(function(p, idx){ %>
+                <li>
+                    <a href="<%- esc_url(url_for(p.path)) %>" title="<%- esc_attr(p.title || '') %>">
+                        <div class="hotcom-img">
+                            <img src="<%- esc_url(vt_mhot_thumb(p)) %>" alt="<%- esc_attr(p.title || '') %>" width="160" height="90" loading="lazy"
+                                 onerror="this.onerror=null;this.src='<%- esc_url(url_for(vt_mhot_default)) %>';">
+                        </div>
+                        <div class="hotcom-left">
+                            <div class="hot-com-title"><span class="<%= idx < 3 ? 'num' + (idx + 1) : '' %>" aria-hidden="true"><%= idx + 1 %></span><%- esc_html(p.title || '') %></div>
+                            <div class="hot-com-clock">评论：0</div>
+                        </div>
+                    </a>
+                </li>
+                <% }); %>
+            </ul>
+        </div>
+        <% /* hot-comments.js 由页脚 widget-loader.js 按需加载一次（侧栏与抽屉共用） */ %>
+        <% } %>
+
+        <% /* ===== 最新评论：热评文章下方，紧凑 3 条，由 Twikoo 实时拉取 ===== */ %>
+        <% if (vt_mrc_ready) { %>
+        <div class="vt-recent-comments mobile-recent-comments"
+             data-recent-comments="1"
+             data-limit="<%= vt_mrc_num %>"
+             data-avatar="<%= vt_mrc.avatar === false ? 'false' : 'true' %>"
+             data-storage="<%= vt_mrc_storage %>"
+             data-loading="<%- esc_attr(vt_mrc.loading_text || '加载中...') %>"
+             data-empty="<%- esc_attr(vt_mrc.empty_text || '暂无评论') %>"
+             data-error="<%- esc_attr(vt_mrc.error_text || '评论加载失败，请稍后再试') %>">
+            <div class="mobile-rc-title"><%- vt_section_title(vt_mrc.title || '最新评论', 'fas fa-comment-dots') %></div>
+            <ul class="widget-box divComments">
+                <li class="vt-rc-placeholder"><%- esc_html(vt_mrc.loading_text || '加载中...') %></li>
+            </ul>
+        </div>
+        <% /* newest-comments.js 由页脚 widget-loader.js 按需加载一次（侧栏与抽屉共用） */ %>
+        <% } %>
+
+        <% /* ===== 随机文章：最新评论下方，仿热评文章（缩略图 + 两行标题 + 日期），可换一批 ===== */ %>
+        <% if (vt_mrp_show && vt_mrp_posts.length) { %>
+        <div class="vt-hot-comments mobile-article-list mobile-random-posts"
+             data-mobile-random="1"
+             data-count="<%= vt_mrp_num %>"
+             data-pool="<%- esc_url(url_for('/random-posts.json')) %>?v=<%= config.asset_version || '1' %>"
+             data-default-thumb="<%- esc_url(url_for(vt_mrp_default)) %>">
+            <div class="mobile-list-head">
+                <div class="mobile-hot-title"><%- vt_section_title(vt_mrp_title, vt_mrp_icon) %></div>
+                <button type="button" class="mobile-random-refresh" aria-label="换一批" title="换一批">
+                    <i class="fa-solid fa-rotate" aria-hidden="true"></i><span>换一批</span>
+                </button>
+            </div>
+            <ul class="side_con">
+                <% vt_mrp_posts.forEach(function(p){ %>
+                <li>
+                    <a href="<%- esc_url(url_for(p.path)) %>" title="<%- esc_attr(p.title || '') %>">
+                        <div class="hotcom-img">
+                            <img src="<%- esc_url(vt_mrp_thumb(p)) %>" alt="<%- esc_attr(p.title || '') %>" width="160" height="90" loading="lazy"
+                                 onerror="this.onerror=null;this.src='<%- esc_url(url_for(vt_mrp_default)) %>';">
+                        </div>
+                        <div class="hotcom-left">
+                            <div class="hot-com-title"><%- esc_html(p.title || '') %></div>
+                            <div class="hot-com-clock"><%= vt_mrp_date(p) %></div>
+                        </div>
+                    </a>
+                </li>
+                <% }); %>
+            </ul>
+        </div>
+        <script src="<%- esc_url(url_for('/js/mobile-random-posts.js')) %>?v=<%= config.asset_version || '1' %>" defer></script>
+        <% } %>
+
+        <% /* ===== 底部工具条：夜间模式 / RSS / 反馈（随抽屉内容滚动，短屏时贴近底部） ===== */ %>
+        <div class="mobile-toolsbar">
+            <% if (vt_mmenu_dark) { %>
+            <button type="button" class="mobile-tool dark-mode-button<%= vt_mmenu_is_dark ? ' dark' : '' %>" aria-label="夜间模式" title="夜间模式">
+                <i class="fa-solid fa-moon mt-moon" aria-hidden="true"></i>
+                <i class="fa-solid fa-sun mt-sun" aria-hidden="true"></i>
+                <span>夜间</span>
+            </button>
+            <% } %>
+            <a class="mobile-tool" href="<%- esc_url(url_for('/atom.xml')) %>" target="_blank" rel="noopener" aria-label="RSS 订阅" title="RSS 订阅">
+                <i class="fa-solid fa-rss" aria-hidden="true"></i><span>RSS</span>
+            </a>
+            <a class="mobile-tool" href="<%- esc_url(vt_mmenu_contact) %>"<% if (vt_mmenu_qq) { %> target="_blank" rel="nofollow noopener"<% } %> aria-label="反馈" title="反馈">
+                <i class="fa-solid fa-comment-dots" aria-hidden="true"></i><span>反馈</span>
+            </a>
+        </div>
+    </div>
+</div>

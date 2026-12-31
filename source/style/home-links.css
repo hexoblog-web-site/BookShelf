@@ -1,0 +1,225 @@
+/**
+ * BookShelf（书架）—— 首页底部「友情链接」板块样式
+ *
+ * 版式对标 www.itlaoli.com 的 .link-box：
+ *   蓝色竖条标题 + 副标题 + 右上角 24h 小动物贴纸 + 「更多 ⊕」+ 细线分隔 + favicon 文字列表。
+ * 贴纸图片：source/images/24h.webp（对应原站 /zb_users/upload/static/24h.png，258px 宽）。
+ * 主题配置：_config.yml 的 sections.links（title / subtitle / more_text / more_link / num / avatar）。
+ * 注意：本文件在 site-width.css 之后加载，用于覆盖其 .main-container.links 的 padding: 0。
+ * 圆角/阴影统一使用主题全局变量 --vt-border-radius / --vt-shadow-color，与其它卡片一致。
+ */
+
+.main-container.links {
+    position: relative;
+    overflow: hidden;
+    box-sizing: border-box;
+    padding: 20px;
+    background-color: var(--vt-bg-color-card);
+    border: none;
+    border-radius: var(--vt-border-radius);
+    box-shadow: 0 0 3px 0 var(--vt-shadow-color);
+    /* 右上角贴纸：258px 宽，右缘 93%、距顶 3px（与 itlaoli .link-box 一致） */
+    background-image: url("/images/24h.webp");
+    background-repeat: no-repeat;
+    background-size: 258px auto;
+    background-position: 93% 3px;
+}
+
+/* 暗色模式：贴纸自带浅黄底，在深色卡片上会露出一块亮斑，关掉 */
+body.dark-mode .main-container.links {
+    background-image: none;
+}
+@media (prefers-color-scheme: dark) {
+    body.dark-mode-auto .main-container.links {
+        background-image: none;
+    }
+}
+
+/* ---- 标题栏：蓝色竖条 + 标题 + 副标题 + 右上角「更多 ⊕」---- */
+.main-container.links .links-title {
+    position: relative;
+    z-index: 9;
+    margin: 0 0 15px;
+    padding: 0 80px 15px 15px;
+    border-bottom: 1px solid var(--vt-border-color);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.main-container.links .links-title h3 {
+    display: inline-block;
+    vertical-align: bottom;
+    margin: 0 16px 0 0;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 22px;
+    color: var(--vt-text-color);
+}
+
+.main-container.links .links-title h3::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 3px;
+    height: 22px;
+    background-color: #00a4ff;
+}
+
+.main-container.links .links-title .linksub {
+    display: inline;
+    font-size: 12px;
+    line-height: 22px;
+    color: var(--vt-text-color-grey);
+    vertical-align: bottom;
+}
+
+.main-container.links .links-title .suburl {
+    position: absolute;
+    right: 0;
+    top: 0;
+    z-index: 10;
+    line-height: 22px;
+}
+
+.main-container.links .links-title .suburl a {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 12px;
+    color: var(--vt-text-color-grey);
+    transition: color 0.2s ease;
+}
+
+.main-container.links .links-title .suburl a:hover {
+    color: var(--vt-color-primary);
+}
+
+.main-container.links .links-title .suburl-icon {
+    flex: none;
+    display: block;
+}
+
+/* 1200px 及以上：给右上角贴纸与「更多」按钮预留文字空间，避免长标题/副标题压到贴纸上 */
+@media only screen and (min-width: 1200px) {
+    .main-container.links .links-title {
+        padding-right: calc(7.5% + 280px);
+    }
+}
+
+/* 1199px 以下隐藏贴纸，避免与标题、更多按钮重叠 */
+@media only screen and (max-width: 1199px) {
+    .main-container.links {
+        background-image: none;
+    }
+}
+
+/* ---- 友链列表：favicon(16px) + 站名，单行省略 ----
+   itlaoli 原站用 inline-block + 1% margin（9% + 1% = 每行 10 个）；
+   这里改用 flex，每项占 10% 槽位（内右留白 10px），避免 inline-block 空白节点把列挤掉。 */
+.main-container.links #links-home {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0 0 -15px;
+    padding: 0;
+    list-style: none;
+    overflow: hidden;
+}
+
+.main-container.links #links-home li {
+    width: 10%;
+    box-sizing: border-box;
+    margin: 0 0 15px;
+    padding: 0 10px 0 0;
+    font-size: 13px;
+    line-height: 1.7;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    list-style: none;
+}
+
+.main-container.links #links-home li a {
+    display: inline-block;
+    max-width: 100%;
+    vertical-align: middle;
+    color: var(--vt-text-color);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: color 0.2s ease;
+}
+
+.main-container.links #links-home li a:hover {
+    color: var(--vt-color-primary);
+}
+
+.main-container.links #links-home li img {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    margin-right: 4px;
+    vertical-align: -3px;
+    border-radius: 3px;
+    object-fit: cover;
+    background-color: transparent;
+}
+
+.main-container.links #links-home li .link-name {
+    display: inline;
+    vertical-align: middle;
+}
+
+/* 不显示头像时，文字仍保持单行省略，不额外留图标占位 */
+.main-container.links #links-home.links-no-avatar li a {
+    vertical-align: baseline;
+}
+
+/* ---- 响应式列数：与 itlaoli 一致 ----
+   >768 每行 10 个；≤768 每行 6 个；≤580 每行 4 个；≤425 每行 3 个；≤350 每行 2 个 */
+@media screen and (max-width: 768px) {
+    .main-container.links #links-home li {
+        width: 16.6667%;
+    }
+}
+
+@media screen and (max-width: 680px) {
+    .main-container.links {
+        padding: 15px;
+    }
+
+    .main-container.links .links-title {
+        margin: 0 0 12px;
+        padding: 0 70px 12px 15px;
+        white-space: normal;
+    }
+
+    .main-container.links .links-title .linksub {
+        display: block;
+        max-width: 100%;
+        margin-top: 4px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+}
+
+@media screen and (max-width: 580px) {
+    .main-container.links #links-home li {
+        width: 25%;
+    }
+}
+
+@media screen and (max-width: 425px) {
+    .main-container.links #links-home li {
+        width: 33.3333%;
+    }
+}
+
+@media screen and (max-width: 350px) {
+    .main-container.links #links-home li {
+        width: 50%;
+    }
+}

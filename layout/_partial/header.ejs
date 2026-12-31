@@ -1,0 +1,226 @@
+<%
+/**
+ * header.ejs —— 统一导航条（1:1 复刻 www.itlaoli.com，去除 WP 默认 .header.mobile 顶栏）
+ *
+ * 单个 <header> 同时承担桌面与移动版式：
+ *   .top-header > .top-bar > .container.secnav > .fav-subnav
+ *     .top-bar-left.navlogo：左搜索(.m-top-search) / 中 Logo(.weblogo>a.logo) /
+ *                            右夜间+汉堡(.m-top-right)
+ *     .top-nav-left.header-nav：桌面横排菜单（≤999px 隐藏）
+ *     .search-warp：桌面搜索与夜间按钮（≤999px 隐藏）
+ *   .search-widget：桌面搜索浮层
+ *   .mobile-menu-modal：手机汉堡抽屉（见 _partial/mobile-menu.ejs）
+ *   #search-modal-dialog：手机搜索弹窗
+ *
+ * 保留 .header.pc / .header.mobile 两个类名仅作为现有 JS 钩子，
+ * 不再有任何 WP 原版 .header.mobile 顶栏 CSS 参与渲染。
+ */
+var dark_mode_config = vt_init_dark_mode();
+var is_dark_mode = dark_mode_config['is_dark_mode'];
+var dark_mode_class = dark_mode_config['dark_mode_class'];
+var sticky_header = vt_get_config('sticky_header', false) ? 'sticky-header' : '';
+var current_url = config.url + (path || '');
+%>
+
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="api-url" content="<%= config.url %>">
+
+    <%- partial('_partial/css') %>
+    <%- partial('_partial/seo') %>
+
+    <% /* wp_head() —— setting.php vt_custom_js_and_css() 中 wp_enqueue_style 的样式 */ %>
+    <link rel="stylesheet" type="text/css" href="<%- esc_url(url_for('/style/style.css')) %>?v=<%= config.asset_version || '1' %>">
+    <link rel="stylesheet" type="text/css" href="<%- esc_url(url_for('/lib/fontawesome/css/fontawesome.min.css')) %>?v=<%= config.asset_version || '1' %>">
+    <link rel="stylesheet" type="text/css" href="<%- esc_url(url_for('/lib/fontawesome/css/solid.min.css')) %>?v=<%= config.asset_version || '1' %>">
+    <% /* 品牌图标（fa-github / fa-weixin 等 fab 类），站长名片与后续功能会用到 */ %>
+    <link rel="stylesheet" type="text/css" href="<%- esc_url(url_for('/lib/fontawesome/css/brands.min.css')) %>?v=<%= config.asset_version || '1' %>">
+    <% /* 轮播样式仅首页需要（首页幻灯片），其他页面不再下载 Swiper CSS */ %>
+    <% if (is_home()) { %>
+    <link rel="stylesheet" type="text/css" href="<%- esc_url(url_for('/lib/swiper/swiper-bundle.min.css')) %>?v=<%= config.asset_version || '1' %>">
+    <% } %>
+    <% /* 正文排版样式（段距 / 图片间距 / 卡片内边距），置于原主题样式之后。
+           必须跟随 asset_version 破缓存：此前无版本号，改完 CSS 后浏览器
+           仍用旧文件，表现为「段距怎么改都没变化」。 */ %>
+    <link rel="stylesheet" type="text/css" href="<%- esc_url(url_for('/style/bookshelf-extra.css')) %>?v=<%= config.asset_version || '1' %>">
+    <% /* 首页精选导读：三列网格，仅首页用，跟随 asset_version 破缓存 */ %>
+    <% if (is_home() && vt_bool('guide_box.enable', true)) { %>
+    <link rel="stylesheet" type="text/css" href="<%- esc_url(url_for('/style/guide-box.css')) %>?v=<%= config.asset_version || '1' %>">
+    <% } %>
+    <% /* 首页底部两块：博客模板图文墙（gallery）+ 分类内容三列卡（guide_cards） */ %>
+    <% if (is_home()) { %>
+    <link rel="stylesheet" type="text/css" href="<%- esc_url(url_for('/style/bookshelf-gallery.css')) %>?v=<%= config.asset_version || '1' %>">
+    <link rel="stylesheet" type="text/css" href="<%- esc_url(url_for('/style/bookshelf-guide.css')) %>?v=<%= config.asset_version || '1' %>">
+    <% /* 首页两复刻板块（博客模板 + 精选导读）的平板端样式，仅 768–1023 生效 */ %>
+    <link rel="stylesheet" type="text/css" href="<%- esc_url(url_for('/style/tablet-boards.css')) %>?v=<%= config.asset_version || '1' %>">
+    <% } %>
+    <% /* 标签样式：侧栏文章标签（每页都有），与 tags-list.css 分开维护 */ %>
+    <link rel="stylesheet" type="text/css" href="<%- esc_url(url_for('/style/tags-widget.css')) %>?v=<%= config.asset_version || '1' %>">
+    <% /* /tags/ 标签索引（zibll 卡片网格），只有该页用得上，按需加载 */ %>
+    <% if (page && page.layout === 'tags') { %>
+    <link rel="stylesheet" type="text/css" href="<%- esc_url(url_for('/style/tags-cards.css')) %>?v=<%= config.asset_version || '1' %>">
+    <% } %>
+    <% /* /vignette/ 即刻短文页样式，只有该页用得上，按需加载 */ %>
+    <% if (page && page.layout === 'vignette') { %>
+    <link rel="stylesheet" type="text/css" href="<%- esc_url(url_for('/style/vignette-page.css')) %>?v=<%= config.asset_version || '1' %>">
+    <% } %>
+    <% /* 站长名片（文章页侧栏顶部 + 手机菜单顶部），配置见 _config.yml 的 user_card 段 */ %>
+    <link rel="stylesheet" type="text/css" href="<%- esc_url(url_for('/style/user-card.css')) %>?v=<%= config.asset_version || '1' %>">
+    <% /* 手机端汉堡包菜单内的名片适配（窄栏 / 两行简介 / 统计三等分） */ %>
+    <link rel="stylesheet" type="text/css" href="<%- esc_url(url_for('/style/mobile-user-card.css')) %>?v=<%= config.asset_version || '1' %>">
+    <% /* 手机端汉堡包菜单栏目列表：首页通栏 + 余下分类两列圆角卡片 */ %>
+    <link rel="stylesheet" type="text/css" href="<%- esc_url(url_for('/style/mobile-menu.css')) %>?v=<%= config.asset_version || '1' %>">
+    <% /* 桌面侧栏：站长名片（对齐 itlaoli 用户卡片）+ 图文资讯（两列图文 + 换一换） */ %>
+    <link rel="stylesheet" type="text/css" href="<%- esc_url(url_for('/style/side-widgets.css')) %>?v=<%= config.asset_version || '1' %>">
+    <% /* /links/ 友链页（Butterfly flink 版式），只有该页用得上，按需加载 */ %>
+    <% if (page && page.layout === 'links') { %>
+    <link rel="stylesheet" type="text/css" href="<%- esc_url(url_for('/style/links-page.css')) %>?v=<%= config.asset_version || '1' %>">
+    <% } %>
+    <% /* 顶部 Banner：友链页与朋友圈页共用同一套版式（见 _partial/page-banner.ejs） */ %>
+    <% if (page && (page.layout === 'links' || page.layout === 'moments')) { %>
+    <link rel="stylesheet" type="text/css" href="<%- esc_url(url_for('/style/page-banner.css')) %>?v=<%= config.asset_version || '1' %>">
+    <% } %>
+    <% /* /equipment/ 装备页，只有该页用得上，按需加载 */ %>
+    <% if (page && page.layout === 'equipment') { %>
+    <link rel="stylesheet" type="text/css" href="<%- esc_url(url_for('/style/equipment-page.css')) %>?v=<%= config.asset_version || '1' %>">
+    <% } %>
+    <% /* /recommend/ 推荐页，只有该页用得上，按需加载 */ %>
+    <% if (page && page.layout === 'recommend') { %>
+    <link rel="stylesheet" type="text/css" href="<%- esc_url(url_for('/style/recommend-page.css')) %>?v=<%= config.asset_version || '1' %>">
+    <% } %>
+    <% /* /about/ 关于页，只有该页用得上，按需加载 */ %>
+    <% if (page && page.layout === 'about') { %>
+    <link rel="stylesheet" type="text/css" href="<%- esc_url(url_for('/style/about-page.css')) %>?v=<%= config.asset_version || '1' %>">
+    <%- partial('_partial/about-head') %>
+    <% } %>
+    <% /* 全站版心宽度体系（1155/1220/1280/1360/1600，71.568% + 28.168% 两栏），
+           对齐 www.itlaoli.com；必须最后引入以覆盖前面各文件的定宽规则 */ %>
+    <link rel="stylesheet" type="text/css" href="<%- esc_url(url_for('/style/site-width.css')) %>?v=<%= config.asset_version || '1' %>">
+    <% /* 首页底部友情链接板块（对标 itlaoli .link-box）：需在 site-width.css 之后覆盖其 padding: 0 */ %>
+    <% if (is_home()) { %>
+    <link rel="stylesheet" type="text/css" href="<%- esc_url(url_for('/style/home-links.css')) %>?v=<%= config.asset_version || '1' %>">
+    <% } %>
+<% /* 使用者自定义样式：固定在所有主题样式之后、用户 inject.head 之前加载；默认 0 字节留空 */ %>
+    <link rel="stylesheet" type="text/css" href="<%- esc_url(url_for('/style/custom.css')) %>?v=<%= config.asset_version || '1' %>">
+    <link rel="icon" href="<%- esc_url(url_for(vt_get_config('favicon', '') || '/images/favicon.svg')) %>" sizes="any">
+    <link rel="apple-touch-icon" href="<%- esc_url(url_for(vt_get_config('favicon', '') || '/images/favicon.svg')) %>">
+    <meta name="theme-color" content="<%- esc_attr(vt_get_config('basic_style', '#f45d1d')) %>">
+
+<%_ /* 自定义注入（head）：主题 _config.yml 的 inject.head，按配置顺序原样输出。
+       放在所有主题样式之后——后写的规则优先，才能覆盖主题默认样式。
+       顶格调用：多行内容的缩进由 scripts/inject.js 统一处理。 */ _%>
+<%- vt_inject('head') %>
+</head>
+
+
+<body class="<%= dark_mode_class %>" <%= sticky_header %>>
+
+    <a class="vt-skip-link" href="#main-content">跳到主要内容</a>
+
+    <% /* 统一导航条：桌面 / 平板 / 手机共用一套 DOM 与 itlaoli 样式 */ %>
+    <header class="header pc mobile top-header">
+        <div class="top-bar">
+            <div class="container secnav secnav-b clearfix">
+                <div class="fav-subnav">
+                    <div class="top-bar-left navlogo">
+                        <% /* ≤999px 左侧搜索（对齐参考站 .m-top-search） */ %>
+                        <div class="m-top-search">
+                            <a class="top-nav-button search-button" href="javascript:;" aria-label="搜索">
+                                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                            </a>
+                        </div>
+
+                        <% /* 站点 Logo 用 div（首页 h1 由 index.ejs 的 vt-sr-only 提供，内页各有自己的 h1，避免一页多个 h1） */ %>
+                        <div class="weblogo">
+                            <a href="<%- esc_url(url_for('/')) %>" class="logo" title="<%- esc_attr(config.title) %>" rel="home">
+                                <% var logo_light = vt_get_config('site_logo', ''); var logo_dark = vt_get_config('site_logo_darkness', '') || logo_light; %>
+                                <% if(logo_light == ''){ %>
+                                    <%= config.title %>
+                                <% } else { %>
+                                    <img data-mode="light" src="<%- esc_url(url_for(logo_light)) %>" alt="<%= config.title %>">
+                                    <img data-mode="dark" src="<%- esc_url(url_for(logo_dark)) %>" alt="<%= config.title %>">
+                                <% } %>
+                            </a>
+                        </div>
+
+                        <% /* ≤999px 右侧：保留本站夜间模式图标 + 主题原汉堡图标 */ %>
+                        <div class="m-top-right">
+                            <% if(vt_get_config('dark_mode_type', 2) != 0){ %>
+                            <a class="top-nav-button dark-mode-button <%= is_dark_mode ? 'dark' : '' %>" aria-label="切换夜间模式">
+                                <i class="sun"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></i>
+                                <i class="moon"><svg viewBox="0 0 1024 1024" fill="currentColor" stroke="none" aria-hidden="true" focusable="false"><path d="M703.782 179.178c31.35 18.111 60.275 40.774 85.897 67.587C858.241 318.519 896 412.714 896 512c0 51.868-10.144 102.15-30.15 149.451-19.337 45.719-47.034 86.792-82.321 122.078-35.286 35.287-76.359 62.983-122.078 82.321C614.15 885.856 563.868 896 512 896c-99.286 0-193.481-37.759-265.234-106.321-26.813-25.621-49.476-54.547-67.587-85.897C228.224 724.74 281.523 736 336 736c220.561 0 400-179.439 400-400 0-54.477-11.26-107.776-32.218-156.822M533.997 64.536C617.645 125.651 672 224.47 672 336c0 185.568-150.432 336-336 336-111.53 0-210.349-54.354-271.464-138.003C76.005 771.202 271.952 960 512 960c247.424 0 448-200.576 448-448 0-240.048-188.798-435.995-426.003-447.464zM288 224c17.6 0 32-14.4 32-32s-14.4-32-32-32h-64V96c0-17.6-14.4-32-32-32s-32 14.4-32 32v64H96c0-17.6-14.4-32-32-32s14.4-32 32-32h64v64c0 17.6 14.4 32 32 32s32-14.4 32-32v-64h64z"/><path d="M416 416h-32v-32c0-17.6-14.4-32-32-32s-32 14.4-32 32v32h-32c0-17.6-14.4-32-32-32s14.4-32 32-32h32v32c0 17.6 14.4 32 32 32s32-14.4 32-32v-32h32c0-17.6-14.4-32-32-32z"/></svg></i>
+                            </a>
+                            <% } %>
+                            <div class="m-top-logo">
+                                <a class="top-nav-button menu-button" href="javascript:;" aria-label="打开菜单">
+                                    <i class="fa-solid fa-bars" aria-hidden="true"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <% /* ≥1000px 桌面横排菜单 */ %>
+                    <nav class="top-nav-left header-nav" aria-label="主导航">
+                        <%- vt_nav_menu(vt_get_config('menu', []), 'nav-pills') %>
+                    </nav>
+
+                    <% /* ≥1000px 右侧搜索 + 夜间模式 */ %>
+                    <div class="search-warp">
+                        <a class="search-toggle-button search-icon" href="javascript:;" aria-label="搜索">
+                            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                        </a>
+                        <% if(vt_get_config('dark_mode_type', 2) != 0){ %>
+                        <a class="dark-mode-button at-night top-night <%= is_dark_mode ? 'dark' : '' %>" aria-label="切换夜间模式">
+                            <i class="sun"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></i>
+                            <i class="moon"><svg viewBox="0 0 1024 1024" fill="currentColor" stroke="none" aria-hidden="true" focusable="false"><path d="M703.782 179.178c31.35 18.111 60.275 40.774 85.897 67.587C858.241 318.519 896 412.714 896 512c0 51.868-10.144 102.15-30.15 149.451-19.337 45.719-47.034 86.792-82.321 122.078-35.286 35.287-76.359 62.983-122.078 82.321C614.15 885.856 563.868 896 512 896c-99.286 0-193.481-37.759-265.234-106.321-26.813-25.621-49.476-54.547-67.587-85.897C228.224 724.74 281.523 736 336 736c220.561 0 400-179.439 400-400 0-54.477-11.26-107.776-32.218-156.822M533.997 64.536C617.645 125.651 672 224.47 672 336c0 185.568-150.432 336-336 336-111.53 0-210.349-54.354-271.464-138.003C76.005 771.202 271.952 960 512 960c247.424 0 448-200.576 448-448 0-240.048-188.798-435.995-426.003-447.464zM288 224c17.6 0 32-14.4 32-32s-14.4-32-32-32h-64V96c0-17.6-14.4-32-32-32s-32 14.4-32 32v64H96c0-17.6-14.4-32-32-32s14.4-32 32-32h64v64c0 17.6 14.4 32 32 32s32-14.4 32-32v-64h64z"/><path d="M416 416h-32v-32c0-17.6-14.4-32-32-32s-32 14.4-32 32v32h-32c0-17.6-14.4-32-32-32s14.4-32 32-32h32v32c0 17.6 14.4 32 32 32s32-14.4 32-32v-32h32c0-17.6-14.4-32-32-32z"/></svg></i>
+                        </a>
+                        <% } %>
+                    </div>
+                </div>
+            </div>
+            <div id="percentageCounter"></div>
+        </div>
+
+        <!-- 桌面搜索浮层（保留主题原有功能） -->
+        <div class="search-widget">
+            <div class="close-widget">
+                <a href="javascript:;"><i class="fa-solid fa-xmark"></i></a>
+            </div>
+            <form method="get" class="search" action="<%- esc_url(url_for('/search/')) %>">
+                <input class="keyword" type="text" name="s" placeholder="<%= vt_t('Search') %>..." value="">
+                <button class="button search-button" type="submit">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                </button>
+            </form>
+        </div>
+
+        <% /* 手机端汉堡包展开内容（关闭按钮 + 站长名片 + 栏目列表），见 _partial/mobile-menu.ejs */ %>
+        <%- partial('_partial/mobile-menu') %>
+
+        <!-- 移动端搜索对话框 -->
+        <div class="mobile-search-modal modal" id="search-modal-dialog">
+            <div class="modal-dialog">
+                <form action="<%- esc_url(url_for('/search/')) %>" method="get">
+                    <div class="modal-header"><%= vt_t('Search') %></div>
+                    <div class="field field-text">
+                        <input type="text" name="s" value="" placeholder="<%= vt_t('Search') %>...">
+                    </div>
+                    <div class="field field-button">
+                        <button type="submit" class=""><%= vt_t('Search') %></button>
+                    </div>
+                </form>
+                <a class="modal-close-button" href="javascript:;">
+                    <i class="fa-solid fa-xmark"></i>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <% /* 语义化主内容区：包裹各布局 layout/*.ejs 输出的全部正文/列表/文章卡，
+           在 _partial/footer.ejs 开头闭合。读屏可用 skip-link 直达。 */ %>
+    <main id="main-content" class="vt-main">

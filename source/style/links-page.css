@@ -1,0 +1,817 @@
+/**
+ * links-page.css —— 友情链接页（Butterfly flink 版式）
+ *
+ * 对应 DOM：layout/links.ejs
+ * 来源：Butterfly 5.7.0 的 source/css/_page/flink.styl，逐条搬过来后
+ *      把 stylus 的变量/混入换成本站的 CSS 变量，其余尺寸、动效原样保留：
+ *        · 卡片三列、84px 高、10px 圆角（栅格换成 grid，见下方 .flink-list）
+ *        · 悬停时左侧头像「收进去」（width:0 + margin-left:-12px），
+ *          名字和描述顺势铺满整行 —— 这是 Butterfly 友链的招牌动效
+ *        · 悬停底色由 ::before 从 scale(0) 放大到 scale(1)，不用改 background
+ *
+ * 与 Butterfly 原版的差异：卡片内部改成 flex（头像 + 文字列），
+ * 标题与简介的间距由 gap 控制，不再用 padding + 固定高度硬撑，
+ * 避免两块内容叠加超过 90px 把卡片顶破。
+ *
+ * 只在友链页加载（header.ejs 里按 page.layout === 'links' 判断），
+ * 所以选择器统一挂在 .page-flink 下，不会影响首页那个 .links 板块。
+ *
+ * 顶部 banner 的样式 2026-11-17 已拆到 page-banner.css（现挂在朋友圈页顶部），
+ * 这里不再包含 .lk-banner 相关规则。
+ * ============================================================ */
+
+/* ============================================================
+ * 顶部头像墙（版式参考安知鱼 flink_top，按本站配色重写）
+ *
+ * 结构：小字 h1 + 渐变大标题 + 右两个按钮 + 两行圆形头像循环滚动。
+ * 尺寸全部走 --fw-* 变量，手机只改变量不重写布局；
+ * 头像墙的循环由两份相同内容 + translate3d(-50%) 实现，
+ * 内容不够宽时由 flink-wall.js 加 .is-static 停下来（避免露出空白）。
+ * ============================================================ */
+.page-flink .flink-wall {
+    --fw-size: 92px;
+    --fw-gap: 20px;
+    --fw-rowgap: 16px;
+    --fw-duration: 120s;
+    position: relative;
+    margin: 0 0 18px;
+    padding-top: 26px;
+    overflow: hidden;
+    background-color: var(--vt-bg-color-card);
+    border: 1px solid var(--vt-border-color);
+    border-radius: var(--vt-border-radius);
+    box-shadow: 0 0 3px 0 var(--vt-shadow-color);
+}
+
+/* ---------- 头部：左标题 / 右按钮 ---------- */
+.page-flink .flink-wall-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 0 30px 22px;
+}
+
+.page-flink .flink-wall-eyebrow {
+    margin: 0 0 9px 2px;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: .14em;
+    color: var(--vt-text-color-grey);
+}
+
+/* 渐变大标题：先用主色兜底，支持 background-clip 的浏览器再上渐变，
+   这样万一老浏览器不认 clip，也不会出现「透明字」。 */
+.page-flink .flink-wall-title {
+    margin: 0;
+    font-size: 30px;
+    font-weight: 800;
+    line-height: 1.25;
+    letter-spacing: .5px;
+    color: var(--vt-color-primary);
+}
+
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+    .page-flink .flink-wall-title {
+        background-image: linear-gradient(90deg, #f45d1d 0%, #ef8f2f 46%, #c93f2c 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        color: transparent;
+    }
+}
+
+/* ---------- 按钮 ---------- */
+.page-flink .flink-wall-actions {
+    display: flex;
+    flex: none;
+    gap: 12px;
+}
+
+.page-flink .flink-wall-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 18px;
+    font-family: inherit;
+    font-size: 13.5px;
+    line-height: 1;
+    color: var(--vt-text-color);
+    text-decoration: none;
+    background-color: var(--vt-bg-color-grey);
+    border: 1px solid var(--vt-border-color);
+    border-radius: 999px;
+    cursor: pointer;
+    transition: color .2s, background-color .2s, border-color .2s, transform .2s;
+}
+
+.page-flink .flink-wall-btn i {
+    font-size: 13px;
+}
+
+.page-flink .flink-wall-btn:hover {
+    color: var(--vt-color-primary);
+    border-color: var(--vt-color-primary);
+    background-color: var(--vt-bg-color-card);
+    transform: translateY(-1px);
+}
+
+.page-flink .flink-wall-btn--primary {
+    color: #fff;
+    background-color: var(--vt-color-primary);
+    border-color: var(--vt-color-primary);
+}
+
+.page-flink .flink-wall-btn--primary:hover {
+    color: #fff;
+    background-color: #d94e12;
+    border-color: #d94e12;
+}
+
+/* ---------- 头像墙 ---------- */
+.page-flink .flink-wall-viewport {
+    position: relative;
+    overflow: hidden;
+    padding-bottom: 26px;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 46px, #000 calc(100% - 46px), transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0, #000 46px, #000 calc(100% - 46px), transparent 100%);
+}
+
+.page-flink .flink-wall-track {
+    display: flex;
+    width: max-content;
+    animation: flink-wall-scroll var(--fw-duration) linear infinite;
+    will-change: transform;
+}
+
+/* 鼠标停上去或键盘进入时暂停，方便点开某一位朋友 */
+.page-flink .flink-wall-viewport:hover .flink-wall-track,
+.page-flink .flink-wall-viewport:focus-within .flink-wall-track {
+    animation-play-state: paused;
+}
+
+.page-flink .flink-wall-set {
+    display: flex;
+}
+
+.page-flink .flink-wall-pair {
+    flex: none;
+    width: var(--fw-size);
+    margin-right: var(--fw-gap);
+}
+
+.page-flink .flink-wall-icon {
+    position: relative;
+    display: block;
+    width: var(--fw-size);
+    height: var(--fw-size);
+    overflow: hidden;
+    background-color: var(--vt-bg-color-grey);
+    border-radius: 50%;
+    outline-offset: 3px;
+    text-decoration: none;
+    transition: box-shadow .25s;
+}
+
+/* 同一对里的第二行，形成上下错落的两排 */
+.page-flink .flink-wall-icon + .flink-wall-icon {
+    margin-top: var(--fw-rowgap);
+}
+
+.page-flink .flink-wall-icon img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform .45s ease;
+}
+
+/* 头像加载失败时的首字兜底（颜色由模板算好，写在行内 style 上）。
+   默认不显示，onerror 时把 img 藏起来、把这个 span 打开。 */
+.page-flink .flink-wall-initial {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-size: calc(var(--fw-size) * .34);
+    font-weight: 600;
+    line-height: 1;
+    color: #fff;
+    user-select: none;
+}
+
+.page-flink .flink-wall-icon:hover img {
+    transform: scale(1.08);
+}
+
+.page-flink .flink-wall-icon:hover {
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .16);
+}
+
+/* 悬停浮层：显示站点名（参考页是整块主色圆盖上来） */
+.page-flink .flink-wall-name {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: #fff;
+    text-align: center;
+    background-color: rgba(244, 93, 29, .88);
+    opacity: 0;
+    transition: opacity .22s;
+}
+
+.page-flink .flink-wall-icon:hover .flink-wall-name,
+.page-flink .flink-wall-icon:focus-visible .flink-wall-name {
+    opacity: 1;
+}
+
+@keyframes flink-wall-scroll {
+    from { transform: translate3d(0, 0, 0); }
+    to   { transform: translate3d(-50%, 0, 0); }
+}
+
+/* 内容不足两屏时（友链很少）：停掉动画、只留一份并居中 */
+.page-flink .flink-wall-track.is-static {
+    justify-content: center;
+    animation: none;
+}
+
+.page-flink .flink-wall-track.is-static .flink-wall-set[aria-hidden="true"] {
+    display: none;
+}
+
+/* 暗色模式：渐变提亮一档，避免深底上发闷 */
+body.dark-mode .page-flink .flink-wall-title {
+    background-image: linear-gradient(90deg, #ff8a4d 0%, #ffc069 46%, #ff6b5e 100%);
+}
+
+@media (prefers-color-scheme: dark) {
+    body.dark-mode-auto .page-flink .flink-wall-title {
+        background-image: linear-gradient(90deg, #ff8a4d 0%, #ffc069 46%, #ff6b5e 100%);
+    }
+}
+
+/* 尊重「减少动效」偏好：不滚动，改成可手动横向滑动 */
+@media (prefers-reduced-motion: reduce) {
+    .page-flink .flink-wall-track {
+        animation: none;
+    }
+
+    .page-flink .flink-wall-viewport {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+}
+
+/* ---------- 手机：缩小头像、按钮并排铺满 ---------- */
+@media screen and (max-width: 768px) {
+    .page-flink .flink-wall {
+        --fw-size: 74px;
+        --fw-gap: 14px;
+        --fw-rowgap: 12px;
+        padding-top: 20px;
+    }
+
+    .page-flink .flink-wall-head {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 16px;
+        padding: 0 18px 18px;
+    }
+
+    .page-flink .flink-wall-title {
+        font-size: 22px;
+        letter-spacing: .2px;
+    }
+
+    .page-flink .flink-wall-actions {
+        width: 100%;
+    }
+
+    .page-flink .flink-wall-btn {
+        flex: 1 1 auto;
+        height: 38px;
+        padding: 0 12px;
+        font-size: 13px;
+    }
+
+    .page-flink .flink-wall-viewport {
+        padding-bottom: 20px;
+        -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 20px, #000 calc(100% - 20px), transparent 100%);
+        mask-image: linear-gradient(90deg, transparent 0, #000 20px, #000 calc(100% - 20px), transparent 100%);
+    }
+}
+
+/* ===== 容器 =====
+   页面级排版变量：字号、字距、次级文字色都在这里，改一处即整页统一。
+   次级灰在浅色下用 #7b7b7b（对白底 4.6:1，13px 也够读），暗色下提到 #a1a1a1。 */
+.page-flink {
+    --flink-name-size: 16px;
+    --flink-name-tracking: .3px;
+    --flink-desc-size: 13.5px;
+    --flink-desc-tracking: .2px;
+    --flink-name-color: var(--vt-text-color);
+    /* #7b7b7b 对白卡 4.3:1，压在 AA 线上；#666 约 5.7:1，一句话简介才读得清 */
+    --flink-desc-color: #666;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+body.dark-mode .page-flink {
+    --flink-name-color: #e3e3e3;
+    --flink-desc-color: #a1a1a1;
+}
+
+@media (prefers-color-scheme: dark) {
+    body.dark-mode-auto .page-flink {
+        --flink-name-color: #e3e3e3;
+        --flink-desc-color: #a1a1a1;
+    }
+}
+
+.page-flink .flink {
+    margin-bottom: 20px;
+    padding: 0 10px 10px;
+}
+
+/* ===== 分组标题：左侧一竖条色标 + 18px 半粗字 ===== */
+.page-flink .flink-name {
+    position: relative;
+    margin: 24px 0 8px;
+    padding: 0 0 0 12px;
+    font-size: 18px;
+    line-height: 1.4;
+    font-weight: 600;
+    letter-spacing: .5px;
+    color: var(--flink-name-color);
+    border: 0;
+}
+
+.page-flink .flink-name::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 3px;
+    height: 15px;
+    margin-top: -7.5px;
+    border-radius: 2px;
+    background: var(--vt-color-primary);
+}
+
+/* 标题自带的锚点链接（鼠标滑过才显形），沿用主题正文 .headerlink 的思路 */
+.page-flink .flink-name .headerlink {
+    float: right;
+    margin-right: 4px;
+    opacity: 0;
+    font-size: 0.8em;
+    color: var(--vt-text-color-grey);
+    transition: opacity 0.3s;
+}
+
+.page-flink .flink-name .headerlink::before {
+    content: '\f0c1';
+    font-family: 'Font Awesome 6 Free', 'Font Awesome 5 Free', sans-serif;
+    font-weight: 900;
+}
+
+.page-flink .flink-name:hover .headerlink {
+    opacity: 1;
+}
+
+.page-flink .flink-desc {
+    margin: 0 0 12px;
+    font-size: 13px;
+    line-height: 1.7;
+    letter-spacing: .2px;
+    color: var(--flink-desc-color);
+}
+
+/* ===== 列表：栅格 N 列 =====
+   Butterfly 原版用 float + calc(100%/3 - 15px)，在宽度不是「恰好整除」时
+   会少排一个（本站侧栏占位后剩 ~600px，实测只排进 2 个）。
+   这里换成 grid，列数由 --flink-columns 决定，天然不会算错，
+   也不会有 float 高度不齐导致的「卡住」问题。 */
+.page-flink .flink-list {
+    display: grid;
+    grid-template-columns: repeat(var(--flink-columns, 3), minmax(0, 1fr));
+    gap: 15px;
+    padding: 10px 10px 0;
+    align-items: stretch;
+}
+
+/* 侧栏关掉后（links.ejs 给容器加 .full-width）：主栏 880 → 1200，
+   卡片又不该跟着拉长。这里按 240px 自动排，宽度刚好等于原来
+   880/3 ≈ 270px 的观感：1200 排 4 个、1024 排 3 个、768 排 2 个。
+   不用写死列数，也就不会在 1025–1239 这段流式宽度里出现
+   「一张卡 450px」的拉长卡。 */
+@media screen and (min-width: 601px) {
+    .page-flink.full-width .flink-list {
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    }
+}
+
+.page-flink .flink-list > .flink-list-item {
+    position: relative;
+    overflow: hidden;
+    /* 84 = 头像 60 + 上下各 12，比原版 90 更紧凑，42 张卡少滑一屏 */
+    height: 84px;
+    line-height: 1.4;
+    text-align: left;
+    background-color: var(--vt-bg-color-card);
+    border: 1px solid var(--vt-border-color);
+    border-radius: 10px;
+    /* 建立独立层叠上下文，让 ::before 的底色稳定压在内容下面 */
+    isolation: isolate;
+    transition: border-color 0.3s, box-shadow 0.3s;
+}
+
+/* 悬停底色：scale(0) → scale(1) 扩散 */
+.page-flink .flink-list > .flink-list-item::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: -1;
+    background: var(--vt-bg-color-hover);
+    transform: scale(0);
+    transition: transform 0.3s ease-out;
+}
+
+.page-flink .flink-list > .flink-list-item:hover,
+.page-flink .flink-list > .flink-list-item:focus-within {
+    border-color: var(--vt-color-primary);
+    box-shadow: 0 4px 12px -3px var(--vt-shadow-color);
+}
+
+.page-flink .flink-list > .flink-list-item:hover::before,
+.page-flink .flink-list > .flink-list-item:focus-within::before {
+    transform: scale(1);
+}
+
+/* 整块可点：左头像 + 右文字两列，纵向居中
+   文字列再拆成「标题 / 简介」两行，间距由 flex 的 gap 控制，
+   不再用 padding + 固定高度硬撑 —— 那样会把 90px 的卡片顶破 */
+.page-flink .flink-list-item > a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    height: 100%;
+    padding: 0 12px;
+    box-sizing: border-box;
+    color: var(--vt-text-color);
+    text-decoration: none;
+}
+
+/* ===== 头像：悬停时收进去 ===== */
+.page-flink .flink-list-item .flink-item-icon {
+    flex: 0 0 auto;
+    overflow: hidden;
+    margin: 0;
+    width: 60px;
+    height: 60px;
+    border-radius: 8px;
+    background: var(--vt-bg-color-grey);
+    transition: width 0.3s ease-out, margin-left 0.3s ease-out;
+}
+
+.page-flink .flink-list-item .flink-item-icon img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.3s;
+}
+
+.page-flink .flink-list-item:hover .flink-item-icon,
+.page-flink .flink-list-item:focus-within .flink-item-icon {
+    /* 负外边距抵消 flex 的 12px 间距，头像收完文字正好贴到左内边距 */
+    margin-left: -12px;
+    width: 0;
+}
+
+/* ===== 名称与描述：一律单行截断 ===== */
+.page-flink .flink-item-text {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    min-width: 0;
+}
+
+.page-flink .flink-item-name {
+    padding: 0;
+    font-size: var(--flink-name-size);
+    line-height: 1.4;
+    font-weight: 600;
+    letter-spacing: var(--flink-name-tracking);
+    color: var(--flink-name-color);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: color 0.3s;
+}
+
+.page-flink .flink-list-item:hover .flink-item-name {
+    color: var(--vt-color-primary);
+}
+
+.page-flink .flink-item-desc {
+    padding: 0;
+    margin: 0;
+    font-size: var(--flink-desc-size);
+    line-height: 1.55;
+    letter-spacing: var(--flink-desc-tracking);
+    color: var(--flink-desc-color);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ===== 没有数据时的占位 ===== */
+.page-flink .flink-empty {
+    padding: 60px 20px;
+    text-align: center;
+    color: var(--vt-text-color-grey);
+}
+
+.page-flink .flink-empty i {
+    font-size: 42px;
+    opacity: 0.35;
+}
+
+.page-flink .flink-empty p {
+    margin: 12px 0 0;
+}
+
+.page-flink .flink-empty-tip {
+    font-size: 12px;
+}
+
+.page-flink .flink-empty code {
+    padding: 2px 5px;
+    border-radius: 4px;
+    background: var(--vt-bg-color-grey);
+    color: var(--vt-color-primary);
+}
+
+/* ===== 页面正文（友链后面的说明文字） ===== */
+.page-flink .flink-content {
+    margin-top: 20px;
+    padding-top: 15px;
+    border-top: 1px dashed var(--vt-border-color);
+    font-size: 14px;
+    line-height: 1.9;
+    letter-spacing: .2px;
+    color: var(--flink-desc-color);
+}
+
+/* ============================================================
+ * 页面最底部的友链申请
+ * 表单本身由 zan.liublog.cn/e/apply.js 渲染（类名统一 bma- 前缀），
+ * 这里只负责容器间距，不覆盖它自己的字段样式
+ * ============================================================ */
+/* ===== 页面底部的友链申请（小清新卡片） =====
+   表单 DOM 由 zan.liublog.cn/e/apply.js 运行时注入，结构固定：
+     .bma > form > .bma-row × 5（名称/地址/头像/介绍/邮箱）
+                > .bma-foot > .bma-btn + .bma-msg[data-msg]
+   apply.js 自己会往 <head> 追加一份 .bma-* 默认样式（560px 宽、灰底灰框），
+   而且插在本文件之后，所以这里的每条规则都必须多带一级父选择器才压得住，
+   不能只写 .bma-row input。 */
+.page-flink .flink-apply-block {
+    clear: both;
+    margin-top: 36px;
+    padding: 26px 28px 24px;
+    border: 1px solid var(--vt-border-color);
+    border-radius: 16px;
+    background:
+        radial-gradient(120% 130% at 0% 0%, rgba(244, 93, 29, .07) 0%, rgba(244, 93, 29, 0) 58%),
+        var(--vt-bg-color-card);
+    box-shadow: 0 12px 32px -26px rgba(0, 0, 0, .55);
+}
+
+/* 标题沿用分组标题的橙色竖条，只把外边距收进卡片内 */
+.page-flink .flink-apply-block .flink-name {
+    margin: 0 0 6px;
+    font-size: 17px;
+}
+
+.page-flink .flink-apply-block .flink-desc {
+    margin: 0 0 18px;
+    color: var(--vt-text-color-grey);
+}
+
+/* 表单骨架：桌面两列。第 3 行（头像地址）通栏，第 4/5 行各占一列，
+   提交行通栏 —— 五个字段正好排成「2 + 1 + 2」三行，不留半格空位。 */
+.page-flink .flink-apply-block .bma,
+.page-flink .flink-apply-form {
+    max-width: none;
+}
+
+.page-flink .flink-apply-block .bma form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 18px;
+}
+
+.page-flink .flink-apply-block .bma-row {
+    margin-bottom: 16px;
+}
+
+.page-flink .flink-apply-block .bma-row:nth-of-type(3),
+.page-flink .flink-apply-block .bma-foot {
+    grid-column: 1 / -1;
+}
+
+.page-flink .flink-apply-block .bma-row label {
+    display: block;
+    margin-bottom: 7px;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: .2px;
+    color: var(--vt-text-color);
+    opacity: 1;
+}
+
+.page-flink .flink-apply-block .bma-row label b {
+    margin-left: 3px;
+    color: var(--vt-color-primary);
+    font-weight: 400;
+}
+
+.page-flink .flink-apply-block .bma-row input {
+    width: 100%;
+    height: 42px;
+    padding: 0 14px;
+    box-sizing: border-box;
+    border: 1px solid var(--vt-border-color);
+    border-radius: 10px;
+    background: var(--vt-bg-color-card);
+    color: var(--vt-text-color);
+    font: inherit;
+    font-size: 14px;
+    outline: none;
+    transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+}
+
+.page-flink .flink-apply-block .bma-row input:hover {
+    border-color: rgba(244, 93, 29, .38);
+}
+
+.page-flink .flink-apply-block .bma-row input:focus {
+    border-color: var(--vt-color-primary);
+    background: var(--vt-bg-color-card);
+    box-shadow: 0 0 0 3px rgba(244, 93, 29, .13);
+}
+
+.page-flink .flink-apply-block .bma-row input::placeholder {
+    color: var(--vt-text-color-placeholder);
+}
+
+/* 暗色：卡片底色本来就深，输入框靠一点白描边和浅底把边界托出来 */
+body.dark-mode .page-flink .flink-apply-block .bma-row input {
+    border-color: rgba(255, 255, 255, .12);
+    background: rgba(255, 255, 255, .035);
+}
+
+body.dark-mode .page-flink .flink-apply-block .bma-row input:focus {
+    border-color: var(--vt-color-primary);
+    background: rgba(255, 255, 255, .05);
+}
+
+/* 提交行：按钮在左、结果提示在右 */
+.page-flink .flink-apply-block .bma-foot {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 2px;
+    flex-wrap: wrap;
+}
+
+.page-flink .flink-apply-block .bma-btn {
+    height: 42px;
+    padding: 0 26px;
+    border: 0;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #f45d1d 0%, #f8842f 100%);
+    color: #fff;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: .3px;
+    cursor: pointer;
+    box-shadow: 0 10px 22px -14px rgba(244, 93, 29, .95);
+    transition: transform .16s ease, box-shadow .18s ease;
+}
+
+.page-flink .flink-apply-block .bma-btn:hover {
+    background: linear-gradient(135deg, #f4631f 0%, #fb8f38 100%);
+    color: #fff;
+    transform: translateY(-1px);
+    box-shadow: 0 14px 26px -14px rgba(244, 93, 29, 1);
+}
+
+.page-flink .flink-apply-block .bma-btn:active {
+    transform: translateY(0);
+}
+
+.page-flink .flink-apply-block .bma-btn[disabled] {
+    opacity: .6;
+    cursor: default;
+    transform: none;
+}
+
+.page-flink .flink-apply-block .bma-msg {
+    font-size: 12.5px;
+    line-height: 1.5;
+}
+
+.page-flink .flink-apply-block .bma-msg.is-ok {
+    color: var(--vt-color-success);
+}
+
+.page-flink .flink-apply-block .bma-msg.is-error {
+    color: var(--vt-color-danger);
+}
+
+/* 提交成功后的占位块：浅绿底 + 虚线边，比默认灰框轻一点 */
+.page-flink .flink-apply-block .bma-done {
+    padding: 24px 20px;
+    border: 1px dashed rgba(76, 217, 100, .5);
+    border-radius: 12px;
+    background: rgba(76, 217, 100, .07);
+    text-align: center;
+}
+
+.page-flink .flink-apply-block .bma-done strong {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 15px;
+    color: var(--vt-text-color);
+}
+
+.page-flink .flink-apply-block .bma-done span {
+    font-size: 13px;
+    color: var(--vt-text-color-grey);
+}
+
+/* ============================================================
+ * 响应式：沿用 Butterfly 的 1024 / 600 两个断点
+ * ============================================================ */
+@media screen and (max-width: 1024px) {
+    .page-flink .flink-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media screen and (max-width: 600px) {
+    .page-flink .flink {
+        padding: 0 4px 8px;
+    }
+
+    .page-flink .flink-list {
+        padding: 6px 4px 0;
+    }
+
+    .page-flink .flink-list {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .page-flink .flink-apply-block {
+        margin-top: 24px;
+        padding: 18px 16px 16px;
+        border-radius: 14px;
+    }
+
+    /* 手机上一律单列，通栏那条也不再需要跨列 */
+    .page-flink .flink-apply-block .bma form {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .page-flink .flink-apply-block .bma-row:nth-of-type(3) {
+        grid-column: auto;
+    }
+}
+
+/* 尊重「减少动效」偏好：去掉缩放与收图标的动画，只留颜色变化 */
+@media (prefers-reduced-motion: reduce) {
+    .page-flink .flink-list > .flink-list-item::before,
+    .page-flink .flink-list-item .flink-item-icon,
+    .page-flink .flink-list-item .flink-item-icon img {
+        transition: none;
+    }
+}

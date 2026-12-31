@@ -1,0 +1,132 @@
+# =============================================================================
+# BookShelf 站点配置示例（可复制模板）
+#
+# 用法：复制本文件到【站点根目录】并重命名为 `_config.bookshelf.yml`
+#   cp themes/bookshelf/_config.bookshelf.example.yml _config.bookshelf.yml
+#
+# 注意：
+#   1. 文件名必须与站点 _config.yml 中的 `theme: <名称>` 对应（主题为 bookshelf 时即 _config.bookshelf.yml）。
+#   2. 本文件会深度合并到主题 _config.yml 之上：对象按键合并，数组整体替换。
+#   3. 只写你需要改的配置项即可，未写的项自动沿用主题默认值。
+# =============================================================================
+
+# ---- 品牌与图标（换成你自己上传的图片路径，如 source/images/ 下的文件） ----
+site_logo: ""                  # 例如 "/images/my-logo.png"；留空显示文字站名
+site_logo_darkness: ""         # 夜间模式 Logo，留空复用 site_logo
+favicon: "/favicon.ico"        # 站点图标（也可指向 source/ 下的图片）
+basic_style: "#f45d1d"         # 主题色
+dark_mode_type: "1"            # 0=关闭 1=手动 2=自动
+
+# ---- 导航菜单（只写你已存在的页面/分类链接，避免 404） ----
+menu:
+  - title: "首页"
+    icon: "fa-solid fa-house"
+    url: "/"
+  - title: "文章归档"
+    icon: "fa-solid fa-box-archive"
+    url: "/archives/"
+  - title: "标签"
+    icon: "fa-solid fa-tags"
+    url: "/tags/"              # 需先创建 source/tags/index.md（layout: tags）
+  - title: "友情链接"
+    icon: "fa-solid fa-link"
+    url: "/links/"             # 需先创建 source/links/index.md（layout: links）
+
+# ---- 首页板块（留空自动从文章/分类中选取，不会 404） ----
+slider_auto_latest: true       # slider_items 留空时自动取最新 6 篇文章做轮播
+guide_box:
+  enable: true
+  title: "精选导读"
+  category: []                 # 只取某几个分类时填分类名，如 ["读书笔记"]
+  items: []                    # 也可手动指定条目
+home_guide_cards:
+  categories: []               # 填分类名列表控制顺序；留空自动按文章数排列
+
+# ---- 友链（首页与 /links/ 页共用同一份数据） ----
+# 首页取数优先级：sections.links.items（单独添加）→ 本地 source/_data/link.yml
+# 或 flink_remote 远程 JSON/YAML → 旧版 links_data 兼容回退
+sections:
+  links:
+    subtitle: "以文会友，以友辅仁"   # 标题右侧副标题；留空隐藏
+    num: 10                          # 首页显示条数：默认 10；0 = 全部；填 6 = 只取前 6 条
+    avatar: true                     # 是否显示站点图标/头像：false = 纯文字
+    more_text: "更多"                # 右上角「更多」文字；留空隐藏
+    more_link: "/links/"             # 「更多」链接；站内页面不存在时自动隐藏
+    items: []                        # 单独添加友链地址（可选，优先级最高）
+      # - name: "示例站点"
+      #   url: "https://example.com"
+      #   description: "一句话介绍"
+      #   image: "/images/link.png"
+
+flink:
+  random: true
+  apply: false                 # 需 Beacon 服务才渲染申请表单
+
+flink_remote:
+  enable: false                # 开启后远程拉取；url 支持 JSON 或 YAML
+  url: ""                      # 例如 "https://example.com/link.yml"
+
+# ---- 评论：Twikoo（默认关闭） ----
+comment_provider: "none"       # 使用 Twikoo 时改为 "twikoo"
+twikoo:
+  enable: false
+  env_id: ""                   # 你的自建 Twikoo 地址，如 "https://twikoo.example.com"
+  lang: "zh-CN"
+
+# ---- 阅读量统计（默认关闭；可改 busuanzi / vercount / zan 等） ----
+post_views:
+  enable: false
+  provider: "busuanzi"
+
+# ---- 站长名片与页脚 ----
+user_card:
+  enable: true
+  avatar: ""                   # 换成你的头像；默认使用主题通用头像
+  nickname: ""                 # 留空取站点 author
+  description: ""              # 留空取站点 subtitle
+  social_items: []
+  buttons:
+    - icon: "fas fa-link"
+      text: "友链"
+      link: "/links/"
+
+sns_items:
+  - title: "GitHub"
+    image: "/images/sns-github.png"
+    link: "https://github.com/your-username"
+
+footer_copyright: ""           # 留空自动输出 © 年份 站点标题
+
+backtop_widget:
+  qq: ""                       # 填你的 QQ 号显示 QQ 咨询按钮
+  wechat_qr: ""                # 填二维码图片路径显示微信按钮
+
+# ---- 文章打赏二维码 ----
+qrcode_items: []
+  # - title: "微信打赏"
+  #   image: "/images/reward-wechat.png"
+
+# ---- 广告位（5 个位置；留空不显示，填入代码即生效） ----
+# 只填 _code = 桌面/移动共用；同时填 _code_pc = 分端；只填 _code_pc = 仅桌面端
+# 需要临时关闭某个位置时，再写对应 ad_<位置>_enable: false（默认 true）
+# ad_header_code: '<a href="https://example.com"><img src="/images/ad-header.png" alt="" style="width:100%"></a>'
+ad_header_code: ""               # 首页左栏顶部（轮播 / 公告下方）
+ad_header_code_pc: ""            # 桌面专用；留空则与 _code 共用
+ad_footer_code: ""               # 首页左栏文章列表底部
+ad_footer_code_pc: ""
+ad_sidebar_code: ""              # 侧栏（各页面；移动端自动隐藏）
+ad_sidebar_code_pc: ""
+ad_single_top_code: ""           # 文章正文顶部（仅文章页）
+ad_single_top_code_pc: ""
+ad_single_bottom_code: ""        # 文章正文底部（仅文章页）
+ad_single_bottom_code_pc: ""
+
+# ---- SEO 微调 ----
+seo:
+  tag_noindex_max: 0           # 薄标签页不想被搜索引擎收录可设为 3（文章数<=3 的标签 noindex）
+
+# ---- 自定义代码注入（主题自身脚本与 custom.css 不依赖这里，可放心增删） ----
+inject:
+  head: []
+    # - <link rel="stylesheet" href="/css/custom.css?v={{asset_version}}">
+  bottom: []

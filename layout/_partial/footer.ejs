@@ -1,0 +1,109 @@
+<%
+/**
+ * footer.ejs —— 页脚容器与主题脚本统一入口（不输出登录框与 WP 后端变量）
+ */
+
+var footer_bg_type = vt_get_config('footer_bg_type', 'light') == 'darkness' ? 'darkness' : 'light';
+var sns_items = vt_get_config('sns_items', []);
+var footer_links = vt_get_config('footer_links', []);
+var footer_copyright = vt_get_config('footer_copyright', '');
+var footer_js = vt_get_config('footer_js', '');
+
+/* 主题版本直接读取主题 package.json，发版只需改 package.json */
+var version = vt_theme_version();
+if (!footer_copyright) {
+    footer_copyright = '&copy; ' + new Date().getFullYear() + ' <a href="' + esc_attr(url_for('/')) + '">' + esc_html(config.title || '') + '</a>';
+}
+%>
+
+</main>
+
+<footer class="footer" <%= footer_bg_type %> >
+
+    <% if(vt_get_config('sns_items') && sns_items.length){ %>
+        <div class="footer-sns">
+            <% sns_items.forEach(function(v){ %>
+                <%
+                var link    = v['link'] || '';
+                var title   = v['title'] || '';
+                var img_src = v['image'] || '';
+                %>
+                <a href="<%- esc_url(link) %>" target="_blank" rel="nofollow" title="<%- esc_attr(title) %>">
+                    <img src="<%- esc_url(url_for(img_src)) %>" alt="<%- esc_attr(title) %>" loading="lazy" width="24" height="24">
+                </a>
+            <% }); %>
+        </div>
+    <% } %>
+
+    <% if( vt_get_config('footer_links') && footer_links.length ){ %>
+        <div class="footer-links">
+            <% footer_links.forEach(function(v){ %>
+                <%
+                var link  = v['link'] || '';
+                var text  = v['title'] || '';
+                %>
+                <a href="<%- esc_url(link) %>" target="_blank" rel="nofollow"><%- esc_html(text) %></a>
+            <% }); %>
+        </div>
+    <% } %>
+
+    <div class="footer-container">
+        <%- footer_copyright %>
+        <span>
+            基于 <a href="https://github.com/hexoblog-web-site/BookShelf" copyright target="_blank" rel="noopener">BookShelf</a> 主题 <span class="theme-version">v<%= version %></span>（源自 Mirage / vtheme）
+        </span>
+        
+    </div>
+</footer>
+
+
+<% /* require_once(THEME_DIR . "/templates/bar.php") */ %>
+<%- partial('_partial/bar') %>
+
+<% /* 主题页脚脚本（各模块按需加载，全站唯一入口） */ %>
+<% /* Swiper 仅首页轮播使用；其他页面不再加载 160KB+ 的轮播脚本与样式 */ %>
+<% if (is_home()) { %>
+<script type="text/javascript" src="<%- esc_url(url_for('/lib/swiper/swiper-bundle.min.js')) %>?v=<%= config.asset_version || '1' %>" defer></script>
+<% } %>
+<% /* 分享海报所需的 qrcode.js / html2canvas.js 改为点击「生成海报」时按需加载
+       （见 source/js/index.js 的 sharePosterInit），首屏不再下载约 470KB 的库 */ %>
+
+
+<% /* 前端开关：同样要在 index.js 之前声明，模块初始化时读取 */ %>
+<script type="text/javascript">window.vtLazyLoad = <%- vt_flag_str('lazy_load_enabled', true) %>; window.vtAssetVersion = <%- json_safe(String(config.asset_version || '1')) %>;</script>
+<script type="text/javascript" src="<%- esc_url(url_for('/js/index.js')) %>?v=<%= config.asset_version || '1' %>" defer></script>
+
+<% /* footer_js 允许JS，仅配置可控；若想严格限制改为注释下面一行，不输出 */ %>
+<%- footer_js %>
+
+<% /* BookShelf-Box：点赞 + 全站统计。放在页脚，首页 / 归档 / 标签页也会加载，
+       统计才能覆盖全站；点赞按钮仍然只在文章页出现。 */ %>
+<% var sb_zan = vt_get_config('zan', {}) || {}; %>
+<% if (vt_bool('zan.enable', false) && sb_zan.server) { %>
+<script src="<%- esc_url(sb_zan.js || (sb_zan.server + '/api/js/zan.js')) %>" data-server="<%- esc_attr(sb_zan.server) %>"<% if (!vt_bool('zan.once', true)) { %> data-once="false"<% } %> defer></script>
+<% } %>
+
+<% /* Beacon：状态页 / 互动统计 / 友链 / 朋友圈，一个脚本装配全部前台能力。
+       没写任何 data-* 容器时它只做一次浏览上报，不会干扰页面。 */ %>
+<% var sb_beacon = vt_get_config('beacon', {}) || {}; %>
+<% if (vt_bool('beacon.enable', false) && sb_beacon.server) { %>
+<script src="<%- esc_url(sb_beacon.server + '/e.js') %>" data-server="<%- esc_attr(sb_beacon.server) %>" defer></script>
+<% } %>
+
+<% /* 列表卡片的评论数：问 twikoo 要。只支持自建服务（env_id 是 http 地址），
+       腾讯云开发环境那种「环境 ID」形式取不到计数端点，直接不加载。 */ %>
+<% var sb_tw = vt_get_config('twikoo', {}) || {}; %>
+<% if (vt_bool('twikoo.enable', false) && /^https?:\/\//i.test(sb_tw.env_id || '')) { %>
+<script src="<%- esc_url(url_for('/js/comment-count.js')) %>?v=<%= config.asset_version || '1' %>" data-twikoo="<%- esc_attr(sb_tw.env_id) %>" defer></script>
+<% } %>
+
+<% /* 热评 / 最新评论统一由 widget-loader.js 按页面是否出现对应 data-* 容器加载一次。
+       newest-comments 仅在 twikoo 为 http 服务时传 env（与 comment-count 同一条件）。 */ %>
+<% var sb_rc_tw_ok = (vt_get_config('comment_provider', 'none') === 'twikoo') && vt_bool('twikoo.enable', false) && /^https?:\/\//i.test(sb_tw.env_id || ''); %>
+<script src="<%- esc_url(url_for('/js/widget-loader.js')) %>?v=<%= config.asset_version || '1' %>" data-widget-loader="1" data-hot-src="<%- esc_url(url_for('/js/hot-comments.js')) %>?v=<%= config.asset_version || '1' %>" data-rc-src="<%- esc_url(url_for('/js/newest-comments.js')) %>?v=<%= config.asset_version || '1' %>" data-flink-src="<%- esc_url(url_for('/js/flink.js')) %>?v=<%= config.asset_version || '1' %>" data-sider-follow-src="<%- esc_url(url_for('/js/sider-follow.js')) %>?v=<%= config.asset_version || '1' %>"<% if (sb_rc_tw_ok) { %> data-rc-env="<%- esc_attr(sb_tw.env_id) %>" data-rc-js="<%- esc_url(url_for(sb_tw.js || '/lib/twikoo/twikoo.min.js')) %>?v=<%= config.asset_version || '1' %>"<% } %> defer></script>
+
+<%_ /* 自定义注入（bottom）：主题 _config.yml 的 inject.bottom。
+       放在所有主题脚本之后，DOM 已就绪，脚本可直接操作页面元素。 */ _%>
+<%- vt_inject('bottom') %>
+</body>
+</html>

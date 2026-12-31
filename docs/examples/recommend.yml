@@ -1,0 +1,16 @@
+# 复制到站点目录：source/_data/recommend.yml
+# 推荐页（source/recommend/index.md 设置 layout: recommend，地址 /recommend/）
+# 支持自动取文分组与手写清单混用；字段说明见文件内注释。
+
+- class_name: 最新精选
+  description: 最近更新的好文章
+  auto: true
+  mode: latest          # latest（最新）| featured（取 front-matter featured: true 的文章）| category（按分类）
+  limit: 6
+  fallback: latest      # mode: featured 时文章不足 limit 自动用最新文章补足
+
+- class_name: 分类精选
+  auto: true
+  mode: category
+  limit: 4
+  categories: []        # 留空 = 自动循环全部分类；也可写 [读书笔记, 生活记录]

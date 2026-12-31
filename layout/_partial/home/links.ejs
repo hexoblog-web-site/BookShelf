@@ -1,0 +1,143 @@
+<%
+/**
+ * links.ejs —— 首页底部「友情链接」板块（版式对标 www.itlaoli.com 的 .link-box）
+ *
+ * 数据来源（按优先级自动选择，统一收敛到同一种条目结构）：
+ *   1. sections.links.items：在主题/站点配置里「单独添加的友链地址」列表；
+ *   2. vt_flink_data()：与 /links/ 友链页同源 ——
+ *        本地 source/_data/link.yml（flink_remote.local_file）
+ *        或网络 flink_remote.url（支持 JSON / YAML，见 scripts/flink-remote.js）；
+ *   3. 旧版 _config.yml 的 links_data（兼容保留，前两者都为空时才回退）。
+ *
+ * 可调配置（主题 _config.yml 的 sections.links，见 vt_get_config 映射）：
+ *   title / subtitle / more_text / more_link / num / avatar
+ *   num: 0 = 全部，正整数 = 只取前 N 条；avatar: 是否显示站点图标/头像。
+ *
+ * 样式：source/style/home-links.css（仅首页加载，见 header.ejs）
+ */
+var title     = String(vt_get_config('links_title', '友情链接') || '').trim();
+var subtitle  = String(vt_get_config('links_subtitle', '以文会友，以友辅仁') || '').trim();
+var more_text = String(vt_get_config('links_more_text', '更多') || '').trim();
+var more_link = String(vt_get_config('links_more_link', '/links/') || '').trim();
+var links_num = parseInt(vt_get_config('links_num', 0), 10);
+if (isNaN(links_num) || links_num < 0) links_num = 0;
+var show_avatar = vt_bool_value(vt_get_config('links_avatar', true), true);
+
+/* 把一条友链归一化为 { url, name, descr, image, target }
+   同时兼容单独添加的 { url, description, image }、Butterfly 的
+   { link, descr, avatar }，以及只写一个 URL 字符串的简写。 */
+function vt_norm_home_link(raw) {
+    if (!raw) return null;
+    if (typeof raw === 'string') {
+        var s = raw.trim();
+        if (!/^https?:\/\//i.test(s)) return null;
+        return { url: s, name: s.replace(/^https?:\/\//i, '').split('/')[0], descr: '', image: '', target: '_blank' };
+    }
+    if (typeof raw !== 'object' || Array.isArray(raw)) return null;
+    var url = String(raw.url || raw.link || '').trim();
+    if (!url) return null;
+    var name = String(raw.name || raw.title || '').trim();
+    if (!name) {
+        if (!/^https?:\/\//i.test(url)) return null;
+        name = url.replace(/^https?:\/\//i, '').split('/')[0];
+    }
+    var descr = raw.descr != null ? raw.descr : (raw.description != null ? raw.description : '');
+    var image = raw.avatar || raw.image || '';
+    return {
+        url: url,
+        name: name,
+        descr: String(descr == null ? '' : descr).trim(),
+        image: String(image == null ? '' : image).trim(),
+        target: (raw.target === false || raw.target === '_self' || raw.target === '') ? '' : '_blank'
+    };
+}
+
+var home_links = [];
+
+/* 1) 单独添加的友链地址（sections.links.items） */
+var custom_items = vt_get_config('links_items', []);
+if (Array.isArray(custom_items) && custom_items.length) {
+    custom_items.forEach(function (it) {
+        var n = vt_norm_home_link(it);
+        if (n) home_links.push(n);
+    });
+}
+
+/* 2) 本地 source/_data/link.yml 或网络 flink_remote 数据 */
+if (!home_links.length && typeof vt_flink_data === 'function') {
+    var groups = vt_flink_data() || [];
+    if (Array.isArray(groups)) {
+        groups.forEach(function (g) {
+            var list = g && Array.isArray(g.link_list) ? g.link_list : [];
+            list.forEach(function (it) {
+                var n = vt_norm_home_link(it);
+                if (n) home_links.push(n);
+            });
+        });
+    }
+}
+
+/* 3) 旧版 links_data 兼容回退 */
+if (!home_links.length) {
+    var legacy = vt_get_config('links_data', []);
+    if (Array.isArray(legacy)) {
+        legacy.forEach(function (it) {
+            var n = vt_norm_home_link(it);
+            if (n) home_links.push(n);
+        });
+    }
+}
+
+if (!home_links.length) return;
+
+/* 数量控制：sections.links.num（0 = 全部） */
+if (links_num > 0) home_links = home_links.slice(0, links_num);
+
+/* 「更多」按钮：站内地址仅在站点确实存在对应页面时输出，避免死链 */
+var more_ok = false;
+var more_external = false;
+var more_href = '';
+if (more_text && more_link) {
+    if (/^https?:\/\//i.test(more_link)) {
+        more_ok = true;
+        more_external = true;
+        more_href = more_link;
+    } else {
+        more_href = url_for(more_link);
+        var clean = more_link.replace(/^\/+/, '').replace(/[?#].*$/, '').replace(/\/+$/, '');
+        var pages = site && site.pages
+            ? (typeof site.pages.toArray === 'function' ? site.pages.toArray() : site.pages)
+            : [];
+        (pages || []).forEach(function (p) {
+            var pp = String((p && p.path) || '').replace(/^\/+/, '');
+            if (!clean) {
+                if (pp === 'index.html') more_ok = true;
+            } else if (pp === clean + '/index.html' || pp === clean + '/index.htm' || pp === clean + '.html' || pp === clean) {
+                more_ok = true;
+            }
+        });
+    }
+}
+var fallback_img = url_for('/images/link.png');
+%>
+
+<div class="main-container links">
+    <section class="links-title">
+        <% if (more_ok) { %>
+        <span class="suburl">
+            <a href="<%- esc_url(more_href) %>"<% if (more_external) { %> target="_blank" rel="noopener"<% } %>><%= esc_html(more_text) %><svg class="suburl-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></a>
+        </span>
+        <% } %>
+        <h3><%= esc_html(title) %></h3>
+        <% if (subtitle) { %><span class="linksub"><%= esc_html(subtitle) %></span><% } %>
+    </section>
+    <ul id="links-home"<% if (!show_avatar) { %> class="links-no-avatar"<% } %>>
+        <% home_links.forEach(function (item) { %>
+        <li>
+            <a href="<%- esc_url(url_for(item.url)) %>"<% if (item.target === '_blank') { %> target="_blank" rel="nofollow noopener"<% } else { %> rel="nofollow"<% } %> title="<%- esc_attr(item.descr || item.name) %>">
+                <% if (show_avatar) { %><img src="<%- esc_url(url_for(item.image || '/images/link.png')) %>" alt="" width="16" height="16" loading="lazy" onerror="this.onerror=null;this.src='<%- esc_attr(fallback_img) %>'"><% } %><span class="link-name"><%= esc_html(item.name) %></span>
+            </a>
+        </li>
+        <% }); %>
+    </ul>
+</div>

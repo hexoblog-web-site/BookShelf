@@ -1,0 +1,231 @@
+/**
+ * site-width.css -- global container width system aligned with www.itlaoli.com
+ *
+ * Target measurements (www.itlaoli.com):
+ *   .container: width 100%; padding 0 15px; margin 20px auto 15px;
+ *     max-width 1155px, >=1400px -> 1220px, >=1500px -> 1280px,
+ *     >=1620px -> 1360px, >=1900px -> 1600px.
+ *   .row: margin 0 -15px; left column .main = 71.568% (padding-left 15px);
+ *     right column .side = 28.168% (padding 0 15px); row is float based.
+ *   <=999px: single column, right column hidden.
+ *   <=680px: single column, sidebar moves below as full-width row (10px gutter).
+ *
+ * This file is loaded LAST in header.ejs so it overrides earlier widths.
+ */
+
+:root {
+    --vt-container-max: 1155px;
+}
+@media only screen and (min-width: 1400px) { :root { --vt-container-max: 1220px; } }
+@media only screen and (min-width: 1500px) { :root { --vt-container-max: 1280px; } }
+@media only screen and (min-width: 1620px) { :root { --vt-container-max: 1360px; } }
+@media only screen and (min-width: 1900px) { :root { --vt-container-max: 1600px; } }
+
+/* ---------- >=1000px: two columns, same ratio as target ---------- */
+@media only screen and (min-width: 1000px) {
+    .main-container {
+        width: 100%;
+        max-width: var(--vt-container-max);
+        margin: 20px auto 15px;
+        padding: 0;
+        display: flex;
+        justify-content: flex-start;
+        align-items: flex-start;
+        box-sizing: border-box;
+    }
+    .main-container > .main-widget {
+        width: 71.568%;
+        flex: 0 0 71.568%;
+        min-width: 0;
+        padding-left: 15px;
+        box-sizing: border-box;
+    }
+    /* nested inner .main-widget (home last.ejs) must stay 100% of outer */
+    .main-container .main-widget .main-widget {
+        width: 100%;
+        flex: 1 1 auto;
+        padding: 0;
+    }
+    .main-container > .sider,
+    .main-container .sider {
+        display: block !important;
+        width: 28.168%;
+        flex: 0 0 28.168%;
+        min-width: 0;
+        margin: 0 0 0 auto;
+        padding: 0 15px;
+        box-sizing: border-box;
+    }
+    /* full width boards (gallery / guide_cards / links) align with main content */
+    .main-container.main-container--full {
+        display: block;
+        width: 100%;
+        max-width: var(--vt-container-max);
+        margin: 20px auto 15px;
+        padding: 0 15px;
+        box-sizing: border-box;
+    }
+    /* 友情链接本身就是白色卡片：收进内容列宽度（左右各 15px），
+       外缘与上方图文墙卡片、文章列表卡片对齐，不再比内容区宽一圈。 */
+    .main-container.links {
+        display: block;
+        width: calc(100% - 30px);
+        max-width: calc(var(--vt-container-max) - 30px);
+        margin: 20px auto 15px;
+        padding: 0;
+        box-sizing: border-box;
+    }
+    .main-container.full-width > .main-widget,
+    .main-container[full-width] > .main-widget {
+        width: 100%;
+        flex: 0 0 100%;
+        padding: 0;
+    }
+    /* top nav bar follows container width (target .top-header .container) */
+    .header.pc .top-bar > .secnav {
+        width: 100%;
+        max-width: var(--vt-container-max);
+        padding: 0 15px;
+        box-sizing: border-box;
+    }
+    /* page banner follows container width */
+    .banner .banner-container {
+        width: 100%;
+        max-width: var(--vt-container-max);
+        margin: 0 auto;
+        padding: 0 15px;
+        box-sizing: border-box;
+    }
+    /* standalone slider fallback fills container */
+    .main-container.top .main-widget {
+        width: 100%;
+        padding: 0;
+    }
+    .main-container.top .swiper {
+        width: 100%;
+    }
+    .notice-container {
+        width: 100%;
+        max-width: none;
+        margin: 0 auto;
+    }
+}
+
+/* ---------- 681px - 999px: single column, sidebar hidden (target <=999px) ---------- */
+@media only screen and (min-width: 681px) and (max-width: 999px) {
+    .main-container {
+        width: 100%;
+        max-width: var(--vt-container-max);
+        margin: 15px auto;
+        padding: 15px;
+        display: block;
+        box-sizing: border-box;
+    }
+    .main-container > .main-widget {
+        width: 100%;
+        padding: 0 15px;
+        box-sizing: border-box;
+    }
+    .main-container .main-widget .main-widget {
+        width: 100%;
+        padding: 0;
+    }
+    .main-container > .sider,
+    .main-container .sider {
+        display: none !important;
+    }
+    .main-container.main-container--full {
+        display: block;
+        width: 100%;
+        max-width: var(--vt-container-max);
+        margin: 15px auto;
+        padding: 15px 30px;
+        box-sizing: border-box;
+    }
+    .main-container.links {
+        display: block;
+        width: calc(100% - 60px);
+        max-width: calc(var(--vt-container-max) - 60px);
+        margin: 15px auto;
+        padding: 0;
+        box-sizing: border-box;
+    }
+    /* ≤999px 顶栏宽度与边距由 style.css 的 .top-header 移动规则统一控制 */
+    .banner .banner-container {
+        width: 100%;
+        max-width: var(--vt-container-max);
+        margin: 0 auto;
+        padding: 0 15px;
+        box-sizing: border-box;
+    }
+}
+
+/* ---------- <=680px: single column, sidebar below (target <=680px) ---------- */
+@media only screen and (max-width: 680px) {
+    .main-container {
+        width: 100%;
+        max-width: none;
+        margin: 10px auto;
+        padding: 0;
+        display: block;
+        box-sizing: border-box;
+    }
+    .main-container > .main-widget {
+        width: 100%;
+        padding: 0 10px;
+        box-sizing: border-box;
+    }
+    .main-container .main-widget .main-widget {
+        width: 100%;
+        padding: 0;
+    }
+    .main-container > .sider,
+    .main-container .sider {
+        display: block !important;
+        width: 100%;
+        margin: 20px 0 0;
+        padding: 0 10px;
+        box-sizing: border-box;
+    }
+    .main-container.main-container--full {
+        width: 100%;
+        max-width: none;
+        padding: 0 10px;
+        margin: 10px auto;
+        box-sizing: border-box;
+    }
+    .main-container.links {
+        width: calc(100% - 20px);
+        max-width: none;
+        padding: 0;
+        margin: 10px auto;
+        box-sizing: border-box;
+    }
+    .banner .banner-container {
+        width: 100%;
+        max-width: none;
+        padding: 0 10px;
+        box-sizing: border-box;
+    }
+}
+
+/* ---------- 面包屑条的上下间距（三端统一：上方 15px / 下方 15px） ----------
+ * 本文件前面给各断点的 .main-container 设了不同 margin / padding（桌面 20/15、
+ * 681–999 上下 15 且带 15px 内边距、手机 10）。面包屑本身也是一个独立的
+ * .main-container，这里统一收口：面包屑条自身上下不留白，紧随其后的内容容器
+ * 顶部留 15px；平板段再抵消内容容器 15px 的上内边距，使行盒距上、距下都是 15px。
+ * 左右缩进沿用各断点原值，与下方卡片左缘保持对齐。 */
+.main-container.breadcrumbs-container {
+    margin-top: 15px;
+    margin-bottom: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+}
+.main-container.breadcrumbs-container + .main-container {
+    margin-top: 15px;
+}
+@media only screen and (min-width: 681px) and (max-width: 999px) {
+    .main-container.breadcrumbs-container + .main-container {
+        padding-top: 0;
+    }
+}

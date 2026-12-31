@@ -1,0 +1,518 @@
+/**
+ * tags-cards.css —— /tags/ 标签索引（zibll 卡片网格版）
+ *
+ * 卡片组件 1:1 复刻 www.zibll.com 首页「term-aggregation」：
+ *   .zib-widget            background #fff / padding 15px / radius 12px
+ *                          box-shadow 0 0 10px rgba(116,116,116,.08) / margin-bottom 10px
+ *   .term-img              width 50% / max-width 240px / height 100px
+ *                          ≤767px：width 55% / height 85px
+ *   .graphic               radius 12px / overflow hidden / hover img scale(1.05)
+ *   .img-badge             top .6em / right 0 / bg #fe3459 / radius 50px 0 0 50px
+ *   .term-title            flex column / justify-content space-between / margin-left 10px
+ *   .em14                  1.4em（19.6px；≤640px 行字体 12px 时为 16.8px）
+ *   .text-ellipsis-2       line-height 1.4em / height 2.8em / 两行截断
+ *   .term-meta             12px / #b1b1b1 / .but 蓝底 #2997f7 10% 透明度 padding 2px 10px radius 4px
+ *   .mt10                  每条链接 margin-top 10px（相邻外边距折叠，首条与 mb20 合并）
+ *   .icon-circle::before   .5em 圆点 / 边框 1px #ff3f9f
+ *   .em09                  .9em（12.6px）/ 时间 #b1b1b1
+ *   ≤640px                 .hide-sm 隐藏「更多文章」，行内字号 12px
+ *
+ * 页面级结构（搜索、分页）为本站新增，卡片本体与目标站一致。
+ */
+
+.vt-tags-page,
+.vt-tags-page *,
+.vt-tags-page *::before,
+.vt-tags-page *::after {
+    box-sizing: border-box;
+}
+
+/* 容器宽度跟随站点布局：不再额外限制 1300px，直接撑满 .main-container。
+ * 桌面端 full-width 会去掉 .main-widget 的左右 15px 留白（site-width.css），
+ * 导致面包屑贴着容器最左缘、比顶栏 logo 还靠左 15px，而卡片容器又居中缩进；
+ * 这里把面包屑与标签页的 main-widget 统一补回 15px 左右留白，
+ * 使面包屑、工具条、卡片网格与顶栏 / 其他页面内容列左右对齐。 */
+.vt-tags-wrap {
+    width: 100%;
+    margin: 0;
+}
+@media only screen and (min-width: 1000px) {
+    .main-container.breadcrumbs-container[full-width] > .main-widget,
+    .main-container.tags-page-container[full-width] > .main-widget {
+        padding-left: 15px;
+        padding-right: 15px;
+        box-sizing: border-box;
+    }
+}
+
+/* ---------- 页面工具条：标签总数 + 搜索 ---------- */
+.vt-tags-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    margin: 0 0 15px;
+}
+.vt-tags-summary {
+    color: #8a8a8a;
+    font-size: 13px;
+    line-height: 1.6;
+}
+.vt-tags-summary b {
+    color: #4e5358;
+    font-weight: 600;
+}
+.vt-tags-search {
+    position: relative;
+    display: block;
+    flex: 0 1 240px;
+    min-width: 160px;
+    max-width: 100%;
+    margin: 0;
+}
+.vt-tags-search > i {
+    position: absolute;
+    left: 11px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #9b9b9b;
+    font-size: 12px;
+    pointer-events: none;
+}
+.vt-tags-search input {
+    display: block;
+    width: 100%;
+    height: 34px;
+    margin: 0;
+    padding: 0 12px 0 30px;
+    border: 1px solid #e3e3e3;
+    border-radius: 6px;
+    background: #fff;
+    color: #4e5358;
+    font-size: 13px;
+    line-height: 32px;
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+    transition: border-color .2s, box-shadow .2s;
+}
+.vt-tags-search input::placeholder {
+    color: #b1b1b1;
+}
+.vt-tags-search input:focus {
+    border-color: #2997f7;
+    box-shadow: 0 0 0 2px rgba(41, 151, 247, .12);
+}
+
+/* ---------- 卡片网格：目标站 .row.gutters-5 > .col-sm-6 ---------- */
+.vt-term-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 10px;
+    align-items: start;
+}
+@media only screen and (max-width: 767px) {
+    .vt-term-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* ---------- 单张标签卡片（.zib-widget.term-aggregation.mb10） ---------- */
+.vt-term-card {
+    display: block;
+    clear: both;
+    margin: 0 0 10px;
+    padding: 15px;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 0 10px rgba(116, 116, 116, .08);
+    color: #4e5358;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.42857143;
+}
+.vt-term-card[hidden] {
+    display: none !important;
+}
+
+/* 头部：左图 + 右文 */
+.vt-term-head {
+    display: flex;
+    margin: 0 0 20px;
+}
+.vt-term-image {
+    flex: none;
+    width: 50%;
+    max-width: 240px;
+    height: 100px;
+    margin: 0;
+    font-size: 1em;
+}
+.vt-term-image > a {
+    display: block;
+    height: 100%;
+    color: inherit;
+    text-decoration: none;
+}
+.vt-term-graphic {
+    position: relative;
+    display: block;
+    height: 100%;
+    padding: 0;
+    overflow: hidden;
+    border-radius: 12px;
+    background: #f2f2f2;
+    box-shadow: 0 0 10px rgba(116, 116, 116, .08);
+    color: #fff;
+    text-shadow: 0 0 5px rgba(0, 0, 0, .2);
+}
+.vt-term-graphic .fit-cover {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    object-fit: cover;
+    transition: all .2s;
+}
+.vt-term-head:hover .vt-term-graphic .fit-cover {
+    transform: scale(1.05);
+}
+
+/* 封面右上角红色胶囊：用标签文章数（如 21篇+） */
+.vt-term-badge {
+    position: absolute;
+    top: .6em;
+    right: 0;
+    z-index: 1;
+    display: block;
+    padding: .2em .6em;
+    border-radius: 50px 0 0 50px;
+    background: #fe3459;
+    box-shadow: 0 1px 5px rgba(0, 0, 0, .2);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.2;
+    white-space: nowrap;
+    text-shadow: none;
+}
+.vt-term-badge > i {
+    margin-right: 2px;
+    font-size: 11px;
+}
+
+/* 右文：标题 / 第一篇文章标题 / 文章数 + 更多文章 */
+.vt-term-title {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: space-between;
+    min-width: 0;
+    overflow: hidden;
+    margin: 0 0 0 10px;
+}
+.vt-term-name {
+    display: block;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    color: #333;
+    font-size: 1.4em;
+    font-weight: 400;
+    line-height: 1.42857143;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.vt-term-name > a {
+    display: block;
+    overflow: hidden;
+    color: #333;
+    font-weight: 400;
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: color .2s;
+}
+.vt-term-name > a:hover {
+    color: #ff3f9f;
+}
+.vt-term-desc {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    height: 2.8em;
+    overflow: hidden;
+    color: #777;
+    font-size: 1em;
+    line-height: 1.4em;
+    word-break: break-word;
+}
+.vt-term-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0;
+}
+.vt-term-count {
+    display: block;
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    color: #b1b1b1;
+    font-size: 12px;
+    line-height: inherit;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.vt-term-count > i {
+    display: inline-block;
+    width: 1.35em;
+    margin-right: 1px;
+    font-size: 12px;
+    text-align: center;
+}
+.vt-term-more {
+    flex: 0 0 auto;
+    display: inline-block;
+    margin: 0;
+    padding: 2px 10px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    background: rgba(41, 151, 247, .1);
+    color: #2997f7;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.44;
+    text-align: center;
+    text-decoration: none;
+    white-space: nowrap;
+    vertical-align: middle;
+    transition: .15s;
+}
+.vt-term-more:hover {
+    color: #2997f7;
+    opacity: .8;
+}
+.vt-term-more > i {
+    margin-right: 1px;
+    font-size: 11px;
+}
+
+/* 下方 5 条标签内文章链接（.mt10.flex.jsb.ac） */
+.vt-term-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 10px 0 0;
+}
+.vt-term-item-title {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.vt-term-item-title > a {
+    margin-left: -3px;
+    color: #4e5358;
+    font-size: 14px;
+    line-height: 1.42857143;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color .2s;
+}
+.vt-term-item-title > a::before {
+    content: "";
+    display: inline-block;
+    width: .5em;
+    height: .5em;
+    margin: 0 .5em;
+    border: .1em solid #ff3f9f;
+    border-radius: 1em;
+    vertical-align: .1em;
+}
+.vt-term-item-title > a:hover {
+    color: #ff3f9f;
+}
+.vt-term-time {
+    flex: none;
+    margin-left: 10px;
+    color: #b1b1b1;
+    font-size: .9em;
+    line-height: 1.42857143;
+    white-space: nowrap;
+}
+.vt-term-time > i {
+    margin-right: 3px;
+    font-size: 1em;
+}
+
+/* ---------- 目标站响应式：≤767px 封面缩为 55% / 85px；≤640px 整体字号 12px、隐藏更多文章 ---------- */
+@media only screen and (max-width: 767px) {
+    .vt-term-image {
+        width: 55%;
+        height: 85px;
+    }
+}
+@media only screen and (max-width: 640px) {
+    .vt-term-head {
+        font-size: 12px;
+    }
+    .vt-term-image {
+        font-size: .9em;
+    }
+    .vt-term-more {
+        display: none;
+    }
+    .vt-tags-toolbar {
+        margin-bottom: 12px;
+    }
+}
+
+/* ---------- 空状态 ---------- */
+.vt-tags-empty {
+    padding: 28px 15px;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 0 10px rgba(116, 116, 116, .08);
+    color: #999;
+    font-size: 14px;
+    text-align: center;
+}
+.vt-tags-empty[hidden] {
+    display: none !important;
+}
+
+/* ---------- 分页 ---------- */
+.vt-tags-pager {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 8px 0 4px;
+}
+.vt-tags-pager[hidden] {
+    display: none !important;
+}
+.vt-tags-pages {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+.vt-tags-pager button {
+    min-width: 34px;
+    height: 32px;
+    margin: 0;
+    padding: 0 10px;
+    border: 1px solid #e3e3e3;
+    border-radius: 4px;
+    background: #fff;
+    color: #4e5358;
+    font-size: 13px;
+    line-height: 30px;
+    cursor: pointer;
+    transition: border-color .15s, color .15s, background .15s;
+}
+.vt-tags-pager button:hover:not(:disabled):not(.is-current) {
+    border-color: #2997f7;
+    color: #2997f7;
+}
+.vt-tags-pager button.is-current {
+    border-color: #2997f7;
+    background: #2997f7;
+    color: #fff;
+    cursor: default;
+}
+.vt-tags-pager button:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+.vt-tags-ellipsis {
+    color: #b1b1b1;
+    font-size: 13px;
+    padding: 0 2px;
+}
+@media only screen and (max-width: 640px) {
+    .vt-tags-pages {
+        display: none;
+    }
+    .vt-tags-pager {
+        gap: 10px;
+    }
+    .vt-tags-pager > button {
+        min-width: 84px;
+    }
+}
+.vt-tags-pager-info {
+    display: block;
+    width: 100%;
+    margin-top: 2px;
+    color: #999;
+    font-size: 12px;
+    line-height: 1.8;
+    text-align: center;
+}
+.vt-tags-pager-info b {
+    color: #4e5358;
+    font-weight: 600;
+}
+
+/* ---------- 深色模式 ---------- */
+body.dark-mode .vt-term-card,
+body.dark-mode-auto .vt-term-card {
+    background: #272727;
+    box-shadow: 0 0 10px rgba(0, 0, 0, .35);
+    color: #b9b9b9;
+}
+body.dark-mode .vt-term-name,
+body.dark-mode .vt-term-name > a,
+body.dark-mode-auto .vt-term-name,
+body.dark-mode-auto .vt-term-name > a {
+    color: #e6e6e6;
+}
+body.dark-mode .vt-term-desc,
+body.dark-mode-auto .vt-term-desc {
+    color: #a6a6a6;
+}
+body.dark-mode .vt-term-count,
+body.dark-mode .vt-term-time,
+body.dark-mode-auto .vt-term-count,
+body.dark-mode-auto .vt-term-time {
+    color: #8f8f8f;
+}
+body.dark-mode .vt-term-item-title > a,
+body.dark-mode-auto .vt-term-item-title > a {
+    color: #c9c9c9;
+}
+body.dark-mode .vt-tags-summary,
+body.dark-mode .vt-tags-pager-info,
+body.dark-mode-auto .vt-tags-summary,
+body.dark-mode-auto .vt-tags-pager-info {
+    color: #9a9a9a;
+}
+body.dark-mode .vt-tags-summary b,
+body.dark-mode .vt-tags-pager-info b,
+body.dark-mode-auto .vt-tags-summary b,
+body.dark-mode-auto .vt-tags-pager-info b {
+    color: #e0e0e0;
+}
+body.dark-mode .vt-tags-search input,
+body.dark-mode .vt-tags-pager button,
+body.dark-mode-auto .vt-tags-search input,
+body.dark-mode-auto .vt-tags-pager button {
+    border-color: #3a3a3a;
+    background: #272727;
+    color: #c9c9c9;
+}
+body.dark-mode .vt-tags-empty,
+body.dark-mode-auto .vt-tags-empty {
+    background: #272727;
+    box-shadow: 0 0 10px rgba(0, 0, 0, .35);
+    color: #9a9a9a;
+}

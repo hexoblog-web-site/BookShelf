@@ -1,0 +1,226 @@
+<%
+/**
+ * tags.ejs —— /tags/ 标签索引页（zibll 卡片网格版）
+ *
+ * 旧版木刻牌匾索引（tags-plaque.ejs + tags-plaque.css）已整体移除。
+ * 本页按 www.zibll.com 首页「term-aggregation」卡片 1:1 复刻：
+ *   - 每个标签一张卡片，两列网格（≤767px 单列）
+ *   - 标题 = 标签名（链接到标签详情页）
+ *   - 封面 / 副标题 = 该标签最新一篇文章的封面与标题
+ *   - 右上角红色角标 = 标签文章数（N篇+）
+ *   - 「N篇文章」= 标签下文章总数，「更多文章」链接到标签详情页
+ *   - 下方最多 5 条 = 该标签内最新 5 篇文章 + 相对时间
+ * 页面仅保留搜索、分页等索引页必要功能。
+ */
+%><%- partial('_partial/header') %><%
+
+var vt_config = vt_get_config();
+
+// 全宽显示（source/tags/index.md: full_width: true）
+var full_width = page.full_width;
+var full_width_attribute = full_width ? 'full-width' : '';
+
+var PAGE_SIZE = 12;
+
+// 按文章数倒序；篇数相同按标签名排序
+var all_tags = site.tags.toArray().sort(function (a, b) {
+    var diff = (b.length || 0) - (a.length || 0);
+    if (diff) return diff;
+    return String(a.name || '').localeCompare(String(b.name || ''), 'zh-Hans-CN');
+});
+
+// 相对时间（中文，风格同 zibll：「5个月前」「3天前」「刚刚」）
+function vt_rel_time(d) {
+    var t = (d && typeof d.valueOf === 'function') ? d.valueOf() : new Date(d).getTime();
+    var diff = Date.now() - t;
+    if (isNaN(diff) || diff <= 60000) return '刚刚';
+    var min = Math.floor(diff / 60000);
+    if (min < 60) return min + '分钟前';
+    var hr = Math.floor(min / 60);
+    if (hr < 24) return hr + '小时前';
+    var day = Math.floor(hr / 24);
+    if (day < 30) return day + '天前';
+    var month = Math.floor(day / 30);
+    if (day < 365) return month + '个月前';
+    return Math.floor(day / 365) + '年前';
+}
+%>
+<% if (vt_get_config('breadcrumbs_enabled')) { %>
+<div class="main-container breadcrumbs-container" <%= full_width_attribute %>>
+    <div class="main-widget">
+        <%- get_breadcrumbs() %>
+    </div>
+</div>
+<% } %>
+
+<div class="main-container tags-page-container" <%= full_width_attribute %>>
+    <div class="main-widget">
+        <h1 class="vt-sr-only"><%= page.title || '标签' %></h1>
+        <div class="vt-tags-page" id="vtTagsPage">
+            <div class="vt-tags-wrap">
+                <div class="vt-tags-toolbar">
+                    <div class="vt-tags-summary" id="vtTagsSummary">共收录 <b><%= all_tags.length %></b> 个标签</div>
+                    <label class="vt-tags-search">
+                        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                        <input type="search" id="vtTagsSearch" placeholder="搜索标签…" autocomplete="off" aria-label="搜索标签">
+                    </label>
+                </div>
+
+                <div class="vt-term-grid" id="vtTagsGrid">
+                    <% all_tags.forEach(function(tag, idx){
+                        var tag_name = String(tag.name === undefined || tag.name === null ? '' : tag.name);
+                        var tag_url = url_for(tag.path);
+                        var tag_count = tag.length || 0;
+                        var posts = tag.posts.sort('date', -1).toArray().slice(0, 5);
+                        var first = posts[0] || null;
+                        var first_title = first ? String(first.title || '') : tag_name;
+                        var cover_raw = first ? (first.cover || first.banner || '') : '';
+                        var cover_url = cover_raw ? url_for(vt_thumb_url(cover_raw)) : url_for('/images/default-cover.webp');
+                    %>
+                    <article class="vt-term-card" data-name="<%- esc_attr(tag_name) %>" data-count="<%= tag_count %>" data-index="<%= idx %>">
+                        <div class="vt-term-head">
+                            <div class="vt-term-image">
+                                <a href="<%- esc_url(tag_url) %>" title="<%- esc_attr(tag_name) %>" aria-label="查看标签 <%- esc_attr(tag_name) %> 的全部文章">
+                                    <div class="vt-term-graphic">
+                                        <img class="fit-cover" src="<%- esc_url(cover_url) %>" alt="<%- esc_attr(tag_name) %>" width="240" height="100" loading="lazy" decoding="async">
+                                        <span class="vt-term-badge"><i class="fa-solid fa-fire" aria-hidden="true"></i><%= tag_count %>篇+</span>
+                                    </div>
+                                </a>
+                            </div>
+                            <div class="vt-term-title">
+                                <h2 class="vt-term-name"><a href="<%- esc_url(tag_url) %>" title="<%- esc_attr(tag_name) %>"><%- esc_html(tag_name) %></a></h2>
+                                <div class="vt-term-desc" title="<%- esc_attr(first_title) %>"><%- esc_html(first_title) %></div>
+                                <div class="vt-term-meta">
+                                    <span class="vt-term-count"><i class="fa-solid fa-file-lines" aria-hidden="true"></i><%= tag_count %>篇文章</span>
+                                    <a class="vt-term-more" href="<%- esc_url(tag_url) %>"><i class="fa-solid fa-angle-right" aria-hidden="true"></i>更多文章</a>
+                                </div>
+                            </div>
+                        </div>
+                        <% posts.forEach(function(post){ %>
+                        <div class="vt-term-item">
+                            <div class="vt-term-item-title">
+                                <a href="<%- esc_url(url_for(post.path)) %>" title="<%- esc_attr(post.title) %>"><%- esc_html(post.title) %></a>
+                            </div>
+                            <div class="vt-term-time"><i class="fa-solid fa-clock" aria-hidden="true"></i><%= vt_rel_time(post.date) %></div>
+                        </div>
+                        <% }); %>
+                    </article>
+                    <% }); %>
+                </div>
+
+                <div class="vt-tags-empty" id="vtTagsEmpty" hidden>没有找到匹配的标签。</div>
+
+                <nav class="vt-tags-pager" id="vtTagsPager" aria-label="标签分页">
+                    <button type="button" data-go="prev">上一页</button>
+                    <span class="vt-tags-pages" id="vtTagsPages"></span>
+                    <button type="button" data-go="next">下一页</button>
+                    <span class="vt-tags-pager-info" id="vtTagsPagerInfo"></span>
+                </nav>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    var root = document.getElementById('vtTagsPage');
+    if (!root) return;
+    var grid = root.querySelector('#vtTagsGrid');
+    var cards = Array.prototype.slice.call(grid.querySelectorAll('.vt-term-card'));
+    var search = root.querySelector('#vtTagsSearch');
+    var summary = root.querySelector('#vtTagsSummary');
+    var pager = root.querySelector('#vtTagsPager');
+    var pagesBox = root.querySelector('#vtTagsPages');
+    var info = root.querySelector('#vtTagsPagerInfo');
+    var empty = root.querySelector('#vtTagsEmpty');
+    var PAGE_SIZE = <%- PAGE_SIZE %>;
+    var TOTAL = cards.length;
+    var curPage = 1;
+
+    function pageNumbers(cur, total) {
+        var list = [], i;
+        if (total <= 7) {
+            for (i = 1; i <= total; i++) list.push(i);
+            return list;
+        }
+        var set = [1, total];
+        for (i = -1; i <= 1; i++) {
+            if (cur + i >= 2 && cur + i <= total - 1) set.push(cur + i);
+        }
+        if (cur <= 3) set.push(2, 3, 4, 5);
+        if (cur >= total - 2) set.push(total - 1, total - 2, total - 3, total - 4);
+        set = set.filter(function (v, idx) {
+            return v >= 1 && v <= total && set.indexOf(v) === idx;
+        }).sort(function (a, b) { return a - b; });
+        var out = [], prev = 0;
+        set.forEach(function (v) {
+            if (prev && v - prev > 1) out.push('…');
+            out.push(v);
+            prev = v;
+        });
+        return out;
+    }
+
+    function goPage(n) {
+        var kw = (search.value || '').trim().toLowerCase();
+        var matched = cards.filter(function (c) {
+            return !kw || (c.getAttribute('data-name') || '').toLowerCase().indexOf(kw) !== -1;
+        });
+        var total = Math.max(1, Math.ceil(matched.length / PAGE_SIZE));
+        if (n < 1) n = 1;
+        if (n > total) n = total;
+        curPage = n;
+
+        cards.forEach(function (c) { c.hidden = true; });
+        matched.slice((curPage - 1) * PAGE_SIZE, curPage * PAGE_SIZE).forEach(function (c) {
+            c.hidden = false;
+        });
+
+        empty.hidden = matched.length > 0;
+        pager.hidden = matched.length === 0;
+
+        if (kw) {
+            summary.innerHTML = '找到 <b>' + matched.length + '</b> 个标签（共 ' + TOTAL + ' 个）';
+        } else {
+            summary.innerHTML = '共收录 <b>' + TOTAL + '</b> 个标签';
+        }
+
+        pagesBox.textContent = '';
+        pageNumbers(curPage, total).forEach(function (p) {
+            if (p === '…') {
+                var dots = document.createElement('span');
+                dots.className = 'vt-tags-ellipsis';
+                dots.textContent = '…';
+                pagesBox.appendChild(dots);
+                return;
+            }
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.textContent = p;
+            btn.setAttribute('data-page', p);
+            if (p === curPage) {
+                btn.className = 'is-current';
+                btn.setAttribute('aria-current', 'page');
+            }
+            pagesBox.appendChild(btn);
+        });
+
+        pager.querySelector('[data-go="prev"]').disabled = curPage <= 1;
+        pager.querySelector('[data-go="next"]').disabled = curPage >= total;
+        info.innerHTML = '每页 ' + PAGE_SIZE + ' 个 · 第 <b>' + curPage + ' / ' + total + '</b> 页';
+    }
+
+    pagesBox.addEventListener('click', function (e) {
+        var btn = e.target.closest ? e.target.closest('button[data-page]') : null;
+        if (btn) goPage(Number(btn.getAttribute('data-page')));
+    });
+    pager.querySelector('[data-go="prev"]').addEventListener('click', function () { goPage(curPage - 1); });
+    pager.querySelector('[data-go="next"]').addEventListener('click', function () { goPage(curPage + 1); });
+    search.addEventListener('input', function () { goPage(1); });
+
+    goPage(1);
+})();
+</script>
+
+<% /* get_footer() */ %>
+<%- partial('_partial/footer') %>

@@ -1,0 +1,131 @@
+<%
+/**
+ * index.ejs ← index.php（主模版文件，1:1 转写）
+ *
+ * @author: vtheme <mail@vtheme.cn>
+ * @link https://www.liublog.cn
+ */
+
+/* get_header() */
+%><%- partial('_partial/header') %><%
+
+/* 首页板块：顺序、开关全部取自 _config.yml 的「板块统一配置」sections
+ * （书写顺序 = 显示顺序；show 为总开关；paged_hide 控制翻页后是否保留）。
+ *
+ * 顺序来源只有一处：**sections 的书写顺序**。sections 完全缺失时
+ * 用内置默认顺序兜底。 */
+var template_whitelist = ['hot', 'last', 'links', 'notices', 'slider', 'guide', 'gallery', 'guide_cards'];
+
+var current_page = parseInt(page.current || page.page || 1, 10);
+if (isNaN(current_page) || current_page < 1) {
+    current_page = 1;
+}
+var is_paged = current_page > 1;
+
+/* 归一化「板块名列表」：接受数组、逗号/空白分隔字符串，去空、去重、
+ * 只保留白名单内的板块。 */
+function vt_board_list(raw) {
+    var arr = [];
+    if (Array.isArray(raw)) {
+        arr = raw;
+    } else if (typeof raw === 'string') {
+        arr = raw.split(/[\s,]+/);
+    }
+    var out = [];
+    arr.forEach(function (k) {
+        k = String(k == null ? '' : k).trim();
+        if (k && template_whitelist.indexOf(k) !== -1 && out.indexOf(k) === -1) out.push(k);
+    });
+    return out;
+}
+
+var vt_sections = vt_get_config('sections', {});
+if (!vt_sections || typeof vt_sections !== 'object' || Array.isArray(vt_sections)) {
+    vt_sections = {};
+}
+var vt_has_sections = Object.keys(vt_sections).length > 0;
+
+/* ---- 顺序 ----
+   sections 有内容 → 完全按它 Object.keys() 的书写顺序（只取白名单板块）。
+   sections 为空     → 按内置默认顺序兜底。 */
+var VT_DEFAULT_ORDER = ['slider', 'notices', 'last', 'guide', 'gallery', 'guide_cards', 'links'];
+var vt_order = vt_board_list(vt_has_sections ? Object.keys(vt_sections) : VT_DEFAULT_ORDER);
+
+/* ---- 开关 ----
+   sections.<板块>.show        总开关（不写 = 显示）
+   sections.<板块>.paged_hide  翻页后是否隐藏 */
+vt_order = vt_order.filter(function (k) {
+    var cfg = vt_sections[k];
+    if (cfg && typeof cfg === 'object') {
+        if (!vt_bool_value(cfg.show, true)) return false;                  // 总开关关闭
+        if (is_paged && vt_bool_value(cfg.paged_hide, false)) return false; // 翻页后隐藏
+    }
+    return true;
+});
+
+/* ---- 精选导读落位 ----
+   guide_box.position:
+     last（默认）→ 嵌进「最新文章」的主栏 .main-widget，压在列表第一篇上方，
+                   与文章卡同宽、同一列，左右边缘自动对齐；
+     standalone  → 单独占一整行（1200px 通栏，原版式）。
+   内嵌的前提是 guide 和 last 同时出现过；last 被关掉（或翻页后隐藏）时
+   自动回落成独立块，不会让导读跟着一起消失。 */
+var guide_cfg = vt_get_config('guide_box', {}) || {};
+var guide_position = String(guide_cfg.position || 'last').trim().toLowerCase();
+var guide_inline = (guide_position === 'last' || guide_position === 'inline')
+    && vt_order.indexOf('guide') !== -1
+    && vt_order.indexOf('last') !== -1;
+
+if (guide_inline) {
+    vt_order = vt_order.filter(function (k) { return k !== 'guide'; });
+}
+
+/* 首页左栏一体布局（2026-12-22）：last 存在时，把排在它前面的
+   slider / notices 收进 last 的 .main-widget 左栏 —— 左侧依次是
+   幻灯片、公告、精选导读、列表卡片、分页，右侧保持 .sider 侧边栏。
+   last 不存在（或它们排在 last 之后）时仍按原样单独输出。 */
+var vt_top_inline = [];
+var vt_last_idx = vt_order.indexOf('last');
+if (vt_last_idx !== -1) {
+    vt_top_inline = vt_order.filter(function (k, i) {
+        return (k === 'slider' || k === 'notices') && i < vt_last_idx;
+    });
+    if (vt_top_inline.length) {
+        vt_order = vt_order.filter(function (k) {
+            return vt_top_inline.indexOf(k) === -1;
+        });
+    }
+}
+
+/* 首页此前一个 h1 都没有：幻灯片是配图、板块标题是 div，
+ * 搜索引擎只能从 <title> 猜这页讲什么，拿不到「站点叫什么」的正文信号。
+ * 视觉上不改设计（页面顶部本来就是一整块幻灯片大图），
+ * 用 .vt-sr-only 塞一个读屏可见、人眼不可见的 h1。 */
+%>
+<h1 class="vt-sr-only"><%= config.title %><% if (config.subtitle) { %> —— <%= config.subtitle %><% } %><% if (is_paged) { %>（第 <%= current_page %> 页）<% } %></h1>
+<%
+vt_order.forEach(function (k) {
+    // WP: require_once THEME_DIR . '/templates/home/'. $k .'.php'
+    if (k === 'slider') {
+        %><%- partial('_partial/home/slider') %><%
+    } else if (k === 'notices') {
+        %><%- partial('_partial/home/notices') %><%
+    } else if (k === 'hot') {
+        %><%- partial('_partial/home/hot') %><%
+    } else if (k === 'last') {
+        %><%- partial('_partial/home/last', { guide_inline: guide_inline, top_inline: vt_top_inline }) %><%
+    } else if (k === 'guide') {
+        %><%- partial('_partial/home/guide') %><%
+    } else if (k === 'gallery') {
+        %><%- partial('_partial/home/gallery') %><%
+    } else if (k === 'guide_cards') {
+        %><%- partial('_partial/home/guide_cards') %><%
+    } else if (k === 'links') {
+        %><%- partial('_partial/home/links') %><%
+    }
+});
+%>
+
+<%
+/* get_footer() */
+%><%- partial('_partial/footer') %>

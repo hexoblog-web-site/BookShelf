@@ -1,0 +1,41 @@
+{
+  "name": "hexo-theme-bookshelf",
+  "version": "1.8.3",
+  "description": "BookShelf（书架）—— 优雅的 Hexo 阅读与文学博客主题（由 Mirage / vtheme 转写并持续维护，支持 Twikoo、深色模式、按需资源加载）",
+  "author": "老刘博客 <https://www.liublog.cn>",
+  "contributors": [
+    "vtheme <mail@vtheme.cn>",
+    "老刘博客 <https://www.liublog.cn>"
+  ],
+  "homepage": "https://github.com/hexoblog-web-site/BookShelf#readme",
+  "bugs": {
+    "url": "https://github.com/hexoblog-web-site/BookShelf/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hexoblog-web-site/BookShelf.git"
+  },
+  "license": "GPL-2.0",
+  "keywords": [
+    "hexo",
+    "hexo-theme",
+    "hexo-theme-bookshelf",
+    "bookshelf",
+    "theme",
+    "blog",
+    "twikoo",
+    "literature",
+    "reading"
+  ],
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "build": "node build/build.mjs",
+    "build:check": "node build/build.mjs --check",
+    "lint": "node build/lint.mjs",
+    "test": "npm run lint && npm run test:integration",
+    "test:integration": "node test/integration.mjs",
+    "test:smoke": "node build/smoke-test.mjs"
+  }
+}

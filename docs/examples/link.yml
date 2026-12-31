@@ -1,0 +1,22 @@
+# 复制到站点目录：source/_data/link.yml
+# 结构兼容 Butterfly link.yml：分组 + link_list。
+# 若开启 flink_remote，远程数据与本地数据都使用同一格式。
+
+- class_name: 朋友们
+  class_desc: 志同道合的伙伴
+  link_list:
+    - name: Hexo
+      link: https://hexo.io/
+      avatar: /images/link.png
+      descr: 快速、简单且强大的静态博客框架
+    - name: Butterfly
+      link: https://butterfly.js.org/
+      avatar: /images/link.png
+      descr: 简洁漂亮的 Hexo 主题（友链格式参考）
+
+- class_name: 常用资源
+  link_list:
+    - name: 示例博客
+      link: https://example.com/
+      avatar: /images/link.png
+      descr: 一句话介绍这个站点

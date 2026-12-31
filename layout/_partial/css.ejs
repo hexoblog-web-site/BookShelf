@@ -1,0 +1,57 @@
+<%
+/**
+ * css.ejs ← templates/css.php（1:1 转写）
+ */
+var css_primary = String(vt_get_config('basic_style', '') || '').trim();
+if (!/^#[0-9a-fA-F]{3,8}$/.test(css_primary) && !/^[a-zA-Z]+$/.test(css_primary) && !/^rgba?\([0-9.,%\s/]+\)$/.test(css_primary)) {
+    css_primary = '#f45d1d';
+}
+var css_bg = vt_get_config('background_image', '');
+%>
+
+<style>
+:root {
+    --vt-color-primary: <%= css_primary %>;
+}
+body:before {
+    position: fixed;
+    <% if (css_bg) { %>
+    background-image:url(<%- esc_url(url_for(css_bg)) %>);
+    <% } %>
+}
+/* 页面装饰底纹（对齐 IT老李 的 bl.png / tr.png）：左下藤蔓 + 右上花纹，fixed 不随滚动 */
+body {
+    background-image:
+        url("<%- esc_url(url_for('/images/page-bg-tr.png')) %>"),
+        url("<%- esc_url(url_for('/images/page-bg-bl.png')) %>");
+    background-repeat: no-repeat, no-repeat;
+    background-position: top 50px right, bottom left;
+    background-attachment: fixed, fixed;
+}
+/* 手机 / 触屏设备把 fixed 背景降为 scroll：fixed 底纹在移动端滚动时会触发整页重绘、造成掉帧 */
+@media only screen and (max-width: 999px), (hover: none), (pointer: coarse) {
+    body {
+        background-attachment: scroll, scroll;
+    }
+}
+body.dark-mode {
+    background-image: none;
+}
+@media (prefers-color-scheme: dark) {
+    body.dark-mode-auto {
+        background-image: none;
+    }
+}
+.dark-mode-switch{
+    position: relative;
+    <%
+    if(vt_get_config('dark_mode_type', 2) == 0){ // 禁用
+        %><%- 'display:none;' %><%
+    } else if(vt_get_config('dark_mode_type', 2) == 1) { // 手动
+        %><%- 'display:block;' %><%
+    } else if(vt_get_config('dark_mode_type', 2) == 2) { // 自动
+        %><%- 'display:block;' %><%
+    }
+    %>
+}
+</style>

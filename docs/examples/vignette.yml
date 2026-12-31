@@ -1,0 +1,20 @@
+# 复制到站点目录：source/_data/vignette.yml
+# 即刻短文页（source/vignette/index.md 设置 layout: vignette，地址 /vignette/）
+# 每条必填：title / date / content；可选：author、images（建议 0 / 2 / 4 张）。
+
+- title: 午后的一杯茶
+  date: 2026/12/20
+  author:
+    name: 站长
+    avatar: /images/avatar-default.svg
+  content: 阳光刚好落在书桌一角，翻完半本书，泡一壶热茶，日子慢下来就是最好的样子。
+
+- title: 散步随记
+  date: 2026/12/18
+  author:
+    name: 站长
+    avatar: /images/avatar-default.svg
+  content: 晚饭后在小区走了一圈，风有点凉，但月色很亮。随手拍两张分享。
+  images:
+    - https://picsum.photos/seed/walk1/800/450
+    - https://picsum.photos/seed/walk2/800/450

@@ -1,0 +1,62 @@
+<%
+/**
+ * bar.ejs ← templates/bar.php（1:1 转写）
+ *
+ * 右侧悬浮工具条：样式照 www.itlaoli.com 的 #backtop（4 个 40px 渐变圆钮）。
+ * 所有开关 / 文案 / 联系方式都来自主题 _config.yml 的 backtop_widget：
+ *   enable       总开关，false 时整条不输出
+ *   qq           联系QQ号；留空则不显示 QQ 按钮
+ *   wechat_qr    微信扫码弹窗的二维码；留空则不显示微信按钮
+ *   show_bottom  是否显示「网页底部」按钮
+ *   labels       { top, qq, wechat, bottom } 四个按钮的提示文案
+ */
+var bt_cfg = vt_get_config('backtop_widget', {}) || {};
+
+if (!vt_bool('backtop_widget.enable', true)) { return; }
+
+var bt_labels = (bt_cfg.labels && typeof bt_cfg.labels === 'object') ? bt_cfg.labels : {};
+var bt_label_top    = bt_labels.top || '返回顶部';
+var bt_label_qq     = bt_labels.qq || '联系QQ';
+var bt_label_wechat = bt_labels.wechat || '微信扫码';
+var bt_label_bottom = bt_labels.bottom || '网页底部';
+
+var bt_qq = String(bt_cfg.qq == null ? '' : bt_cfg.qq).trim();
+var bt_qq_url = bt_qq ? ('https://wpa.qq.com/msgrd?v=3&uin=' + encodeURIComponent(bt_qq) + '&site=qq&menu=yes') : '';
+
+/* wechat_qr：没写这个键时用默认图；显式写空字符串 = 隐藏微信按钮 */
+var bt_qr_raw = String(bt_cfg.wechat_qr == null ? '' : bt_cfg.wechat_qr).trim();
+var bt_has_wechat = bt_qr_raw !== '';
+var bt_qr = bt_has_wechat ? url_for(bt_qr_raw) : '';
+
+var bt_show_bottom = vt_bool('backtop_widget.show_bottom', true);
+%>
+
+<div class="float-widget">
+    <div class="tool-widget">
+        <a class="tool-button to-top" onclick="javascript:;" style="display:none" title="<%- esc_attr(bt_label_top) %>" aria-label="<%- esc_attr(bt_label_top) %>">
+            <i class="vt-to-top-icon" aria-hidden="true"></i>
+        </a>
+    </div>
+    <% if (bt_qq) { %>
+    <div class="tool-widget">
+        <a class="tool-button to-qq" href="<%- esc_url(bt_qq_url) %>" target="_blank" rel="nofollow noopener" title="<%- esc_attr(bt_label_qq) %>" aria-label="<%- esc_attr(bt_label_qq) %>">
+            <i class="vt-to-qq-icon" aria-hidden="true"></i>
+        </a>
+    </div>
+    <% } %>
+    <% if (bt_has_wechat) { %>
+    <div class="tool-widget">
+        <div class="tool-button to-qrcode" title="<%- esc_attr(bt_label_wechat) %>" aria-label="<%- esc_attr(bt_label_wechat) %>">
+            <i class="vt-to-wechat-icon" aria-hidden="true"></i>
+            <span class="bg-qrcode" style="background-image:url('<%- esc_url(bt_qr) %>');"></span>
+        </div>
+    </div>
+    <% } %>
+    <% if (bt_show_bottom) { %>
+    <div class="tool-widget">
+        <a class="tool-button to-bottom" href="javascript:;" title="<%- esc_attr(bt_label_bottom) %>" aria-label="<%- esc_attr(bt_label_bottom) %>">
+            <i class="vt-to-bottom-icon" aria-hidden="true"></i>
+        </a>
+    </div>
+    <% } %>
+</div>

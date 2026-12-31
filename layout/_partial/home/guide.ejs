@@ -1,0 +1,107 @@
+<%
+/**
+ * guide.ejs —— 首页「精选导读」板块（栏目式图文索引）
+ *
+ * 版式参考 itlaoli.com 的 guide-box：三列网格，每格「分类胶囊 + 日期 / 单行标题 / 两行摘要」，
+ * 视觉细节按 BookShelf 的变量重写（--vt-bg-color-card / --vt-border-color …），
+ * 所以深色模式会自动跟随，不需要单独维护一套夜间样式。
+ *
+ * 落位：默认由 last.ejs 以 inline 方式调用，渲染在「最新文章」主栏 .main-widget 内部、
+ * 文章列表第一篇之前（与文章卡同宽、左右边缘对齐，同样三列，与 itlaoli 一致）；
+ * guide_box.position 改成 standalone 时由 index.ejs 直接输出，独占一行 1200px 通栏。
+ *
+ * 数据源（按优先级，统一在 scripts/home-plan.js 的 vt_home_plan() 里解析）：
+ *   1. 主题配置 guide_box.items —— 每条只写 category / title / date / desc 四项，
+ *      link 按标题反查同名文章（也可手写 link / post 覆盖）；
+ *   2. 站点数据文件 source/_data/guide.yml —— 旧数据源，配置没写 items 时才启用；
+ *   3. 两者都没有时，按 guide_box.category 过滤、按发布日期倒序自动取 count 条；
+ *   4. 与轮播 / 最新列表 / 博客模板撞车的条目会被跳过（去重），
+ *      不足 count 条时按日期倒序自动补位；
+ *   5. 一条都取不到 → 整块不输出（不留空白、不报错）。
+ *
+ * 开关：_config.yml 的 guide_box.enable，以及 sections.guide.show / paged_hide。
+ */
+var cfg = vt_get_config('guide_box', {}) || {};
+
+if (!vt_bool('guide_box.enable', true)) { return; }
+
+var show_date = vt_bool_value(cfg.show_date, true);
+var show_desc = vt_bool_value(cfg.show_desc, true);
+
+/* 手机端是否保留「栏目分类」胶囊：原站在手机宽度下每条只剩文章标题，
+   分类名不显示。要保留就把 guide_box.show_mobile_cate 改成 true。 */
+var show_mobile_cate = vt_bool_value(cfg.show_mobile_cate, false);
+
+/* 摘要行数：写完的简介按这个行数截断，同时卡片按这个高度对齐。
+   三列时每格约 270px 宽；改小会截断，改大会撑高板块。 */
+var desc_lines = parseInt(cfg.desc_lines, 10);
+if (isNaN(desc_lines) || desc_lines < 1) desc_lines = 3;
+if (desc_lines > 8) desc_lines = 8;
+
+/* 分类胶囊与序号圆底的配色：按条目顺序循环取色。
+   这组是实心鲜亮色（蓝/绿/橙/紫/红/青），序号白字压在上面，
+   一排下来颜色分明又不刺眼。想统一成主题色，把 colors 改成
+   ["#f45d1d"] 这样的单元素数组即可。 */
+var DEFAULT_COLORS = ['#2563EB', '#16A34A', '#D97706', '#7C3AED', '#E5484D', '#0891B2'];
+var colors = (Array.isArray(cfg.colors) && cfg.colors.length) ? cfg.colors : DEFAULT_COLORS;
+
+/* 条目解析与去重全部交给 vt_home_plan()（scripts/home-plan.js）：
+   这里拿到的 items 每条含 category / categoryLink / date / title / desc / link / target。 */
+var plan = vt_home_plan();
+var items = (plan && plan.guideItems) ? plan.guideItems : [];
+
+/* 一条都没有：整块不输出 */
+if (!items.length) { return; }
+
+/* 补空位：分隔线是用 .guide-list 的容器底色 + 1px gap 画的，
+   某一行的格子没填满时，空出来的格子会直接露出底色，看起来像缺了一块。
+   这里把条目补到 6 的倍数（3 列 2 列都能整除），补出来的是同色空白卡，看不出来。 */
+var FILL_UNIT = 6;
+var filler_count = (FILL_UNIT - items.length % FILL_UNIT) % FILL_UNIT;
+
+var guide_title = cfg.title || '精选导读';
+var guide_icon  = cfg.icon || '';
+
+/* inline = true：由 last.ejs 调起，嵌在「最新文章」主栏内部，
+   此时不要再套 .main-container（那会重新变成 1200px 通栏），
+   宽度交给外面的 .main-widget，左右边缘与文章卡自动对齐。 */
+var is_inline = (typeof inline !== 'undefined' && inline);
+%>
+
+<% if (!is_inline) { %><div class="main-container"><% } %>
+    <div class="guide-widget<%= is_inline ? ' guide-widget-inline' : '' %><%= show_mobile_cate ? '' : ' guide-no-cate-sm' %>" style="--guide-desc-lines: <%= desc_lines %>;">
+        <div class="header">
+            <h2 class="title"><%- vt_section_title(guide_title, guide_icon) %></h2>
+        </div>
+        <div class="guide-list">
+            <% items.forEach(function (item, i) { %>
+            <%
+              /* 序号 1..n：每条都是实心鲜亮底色 + 白字，颜色逐条不同 */
+              var base = colors[i % colors.length];
+            %>
+            <article class="guide-inner" style="--guide-cate: <%= base %>;">
+                <span class="g-i-num" style="background-color: <%= base %>;"><%= i + 1 %></span>
+                <header class="guide-inner-info">
+                    <% if (item.category || show_date) { %>
+                    <div class="g-i-top">
+                        <% if (item.category) { %>
+                        <span class="g-i-cate"><a href="<%- esc_url(item.categoryLink || '#') %>"><%- esc_html(item.category) %></a></span>
+                        <% } %>
+                        <% if (show_date && item.date) { %>
+                        <time class="g-i-time" datetime="<%= date(item.date, 'YYYY-MM-DD') %>"><i class="fa-solid fa-clock" aria-hidden="true"></i><%- date(item.date, 'YYYY-MM-DD') %></time>
+                        <% } %>
+                    </div>
+                    <% } %>
+                    <h3 class="g-i-title"><a href="<%- esc_url(item.link) %>"<% if (item.target === '_blank') { %> target="_blank" rel="noopener"<% } %>><%- esc_html(item.title) %></a></h3>
+                    <% if (show_desc && item.desc) { %>
+                    <p class="g-i-desc"><%- esc_html(item.desc) %></p>
+                    <% } %>
+                </header>
+            </article>
+            <% }); %>
+            <% for (var fi = 0; fi < filler_count; fi++) { %>
+            <div class="guide-inner guide-filler" aria-hidden="true"></div>
+            <% } %>
+        </div>
+    </div>
+<% if (!is_inline) { %></div><% } %>

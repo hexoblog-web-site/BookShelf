@@ -1,0 +1,330 @@
+/**
+ * 首页平板端样式（768–1023px）
+ *
+ * 覆盖四块：
+ *   1. 顶部幻灯片 + 右侧两张推荐位：按桌面 1200×400 的版式等比缩放
+ *   2. 图文推荐 hot：修复 flex 容器下宽度坍缩成小图标的问题，排成 3 列卡片
+ *   3. 博客模板图文墙 gallery：收起门面卡，6 张小图 3 列、宽高比固定
+ *   精选导读 guide：平板端 2 列卡片（电脑端 3 列），标题最多两行、摘要两行
+ *
+ * 其中 3、4 的版式来自 itlaoli.com：博客模板图文墙 + 精选导读。
+ * 这里只处理平板竖屏/横屏（768–1023），
+ * 手机（≤767）、桌面（≥1024）继续走各自样式文件原规则。
+ *
+ * 规则来源与原站对应关系：
+ *   博客模板 gallery：原站在 ≤768 就收起左侧 25% 门面卡（.pic-reads-title
+ *     隐藏、列表占满 100%），保持 3 列，封面高度跟着视口宽度走
+ *     （20.83333vw），标题贴底。平板段沿用这套紧凑版式；由于门面卡不在了，
+ *     显示 .bookshelf-gallery-mhead 这条「博客模板 + 查看全部」标题行。
+ *     宽高比改为按 16:9 固定（aspect-ratio: 16/9），跟着宽度等比缩放。
+ *
+ *   精选导读 guide：按需求平板端每行 2 列（电脑端 3 列、手机端沿用原列数）。平板端
+ *     已在 bookshelf-extra.css 整体隐藏侧边栏，主栏铺满（768 时约 752px），
+ *     两列后每格约 360px 宽，空间充裕：
+ *     标题由单行截断改为最多两行，摘要收为两行，卡片更整齐；
+ *     顶行保留「分类胶囊 + 日期」（原站平板也显示这两项）。
+ *     配色 / 卡片底色 / 分隔线仍走主题变量，深色模式自动跟随。
+ */
+
+@media only screen and (min-width: 768px) and (max-width: 1023px) {
+    /* ==========================================================================
+     * 0-A. 顶部：幻灯片 880×400 + 右栏 300（两张 300×190 上下叠）
+     *      桌面总宽 880 + 20 + 300 = 1200；平板主栏铺满后按同一比例缩放：
+     *      间距 20/1200 = 1.6667%，右栏 300/1200 = 25%，幻灯片吃剩下 73.33%，
+     *      幻灯片保持 880:400 = 11:5，右栏两张保持 300:190 = 30:19。
+     * ========================================================================== */
+    .main-container.top .main-widget {
+        display: flex;
+        align-items: stretch;
+        gap: 1.6667%;
+    }
+
+    .main-container.top .swiper.swiper-container {
+        flex: 1 1 0;
+        width: auto;
+        min-width: 0;
+        height: 400px;          /* 不支持 aspect-ratio 的老浏览器兜底 */
+    }
+
+    @supports (aspect-ratio: 1 / 1) {
+        .main-container.top .swiper.swiper-container {
+            height: auto;
+            aspect-ratio: 11 / 5;
+        }
+    }
+
+    .main-container.top .hot-img-widget {
+        flex: 0 0 25%;
+        width: 25%;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+
+    .main-container.top .hot-img-widget .item {
+        width: 100%;
+        height: auto;
+        margin: 0;
+        aspect-ratio: 30 / 19;
+    }
+
+    /* 幻灯片文案跟着整体高度收一档，避免压在窄图上占满下半截 */
+    .main-container.top .slider-title {
+        height: 60px;
+        padding: 18px 14px;
+        font-size: 16px;
+    }
+
+    /* ==========================================================================
+     * 0-B. 图文推荐：修复 768–899 下宽度坍缩的问题；平板一屏正常显示 3 张，
+     *      横向滑动（触摸 / 触控板 / 滚轮横滑）露出剩下 2 张。
+     *      轨道仍用 flex（盖掉原规则的 display:flex 权重问题），
+     *      每张卡固定占 (100% - 2 个 14px 间距) / 3，滚动吸附到卡片起点。
+     * ========================================================================== */
+    /* 首页各板块纵向间距对齐列表卡节奏（列表卡之间 10px、导读到下张卡 13px）：
+       幻灯片 → 公告 12px，公告 → 图文推荐 10px，
+       图文推荐图片底 → 精选导读 12px（body 下内边距 6 + 容器上边距 6）。
+       原来 20+px 太松，压到 6px 又太紧，这里取中间值。 */
+    .main-container.top {
+        margin-bottom: 12px;
+    }
+
+    /* 注意公告、图文推荐后面都跟着内联 <script>，相邻兄弟选择器 + 匹配不到，
+       所以直接给两个板块容器加了类名：.home-hot / .home-last。 */
+    .main-container.home-hot {
+        margin-top: 10px;
+        margin-bottom: 0;
+    }
+
+    .main-container.home-last {
+        margin-top: 6px;
+    }
+
+    .main-container.home-hot > .hot-widget {
+        margin-top: 0;
+        margin-bottom: 0;
+    }
+
+    .main-container.home-hot > .hot-widget > .header {
+        padding: 8px 15px 10px;
+    }
+
+    .main-container > .hot-widget {
+        flex: 1 1 100%;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .hot-widget .body {
+        /* 左右边距代替原 15px 内边距：滚动视口正好等于 3 张卡 + 2 个间隙，
+           第 4 张不会从右内边距里露出半个小条 */
+        width: auto;
+        margin: 0 15px;
+        padding: 0 0 6px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+        scroll-snap-type: x mandatory;
+        scroll-padding: 0;
+        scrollbar-width: none;
+        overscroll-behavior-x: contain;
+        cursor: grab;
+        user-select: none;
+    }
+
+    .hot-widget .body.is-dragging {
+        cursor: grabbing;
+        scroll-snap-type: none;
+    }
+
+    .hot-widget .body .hot-item,
+    .hot-widget .body .hot-item img {
+        -webkit-user-drag: none;
+        user-drag: none;
+        pointer-events: auto;
+    }
+
+    .hot-widget .body .hot-item img {
+        pointer-events: none;
+    }
+
+    .hot-widget .body::-webkit-scrollbar {
+        display: none;
+    }
+
+    /* 选择器带上 .body：原规则 .hot-widget .body .hot-list 是三层，
+       只写 .hot-widget .hot-list 压不过，display 仍会是原 flex 导致宽度坍缩 */
+    .hot-widget .body .hot-list {
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 14px;
+        margin-right: 0;
+        padding: 0;
+    }
+
+    .hot-widget .body .hot-list .hot-item {
+        flex: 0 0 calc((100% - 28px) / 3);
+        width: calc((100% - 28px) / 3);
+        min-width: 0;
+        margin: 0;
+        scroll-snap-align: start;
+        scroll-snap-stop: always;
+    }
+
+    /* ==========================================================================
+     * 1. 博客模板图文墙：收起门面卡，列表铺满 3 列
+     * ========================================================================== */
+    .bookshelf-gallery-mhead {
+        display: flex;
+    }
+
+    .bookshelf-gallery-hero {
+        display: none;
+    }
+
+    .bookshelf-gallery-list {
+        float: none;
+        width: 100%;
+    }
+
+    /* 封面比例 16:9：宽度由 3 列网格决定、高度由宽度按比例算出，
+       平板全区间等比缩放，不再用 vw 导致宽高比漂移。
+       @supports 外保留 16.6vw 作为老浏览器兜底。 */
+    .bookshelf-gallery-item {
+        height: 16.6vw;
+    }
+
+    @supports (aspect-ratio: 1 / 1) {
+        .bookshelf-gallery-item {
+            height: auto;
+            aspect-ratio: 16 / 9;
+        }
+    }
+
+    .bookshelf-gallery-item-title {
+        top: auto;
+        bottom: 5px;
+        left: 0;
+        width: 100%;
+        height: auto;
+        padding: 0 12px;
+        box-sizing: border-box;
+        font-size: 14px;
+        line-height: 1.5;
+        font-weight: 500;
+    }
+
+    .bookshelf-gallery-item-title a {
+        font-size: 14px;
+    }
+
+    .bookshelf-gallery-meta {
+        left: 0;
+        width: 100%;
+        padding: 0 12px;
+        box-sizing: border-box;
+    }
+
+    /* 悬停时标题上浮给元信息让位：卡片比桌面矮，原来 bottom:20px 会与
+       底部升起的「分类 + 日期」压在一起，这里抬到 36px（两行标题 42px +
+       间距 4px + 元信息 22px + 底距 10px，正好让开） */
+    .bookshelf-gallery-item:hover .bookshelf-gallery-item-title {
+        top: auto;
+        bottom: 36px;
+    }
+
+    /* ==========================================================================
+     * 2. 精选导读：两列卡片，标题最多两行、摘要两行
+     * ========================================================================== */
+    .guide-widget {
+        padding: 12px;
+    }
+
+    .guide-widget .header {
+        padding: 0 0 10px;
+        margin: 0 0 12px;
+    }
+
+    .guide-widget-inline {
+        margin: 0 0 12px;
+    }
+
+    .guide-widget .guide-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .guide-widget .guide-inner {
+        padding: 12px;
+    }
+
+    .guide-widget .g-i-top {
+        margin-bottom: 7px;
+    }
+
+    .guide-widget .g-i-cate a {
+        padding: 0 9px;
+    }
+
+    /* 768–899 原规则把日期藏了；平板两列时每格内容宽约 180px 起步，
+       分类胶囊 + 日期仍放得下，这里恢复显示（与原站平板一致） */
+    .guide-widget .g-i-time {
+        display: inline-flex;
+    }
+
+    /* 原来单行 nowrap，平板三列下标题会被截成十来个字；改成最多两行 */
+    .guide-widget .g-i-title {
+        height: auto;
+        font-size: 15px;
+        line-height: 1.5;
+        white-space: normal;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        overflow: hidden;
+    }
+
+    /* 摘要收成两行（与原站 ≤680 的 40px 两行摘要一致），
+       固定两行高度，同一行两块卡片高度对齐 */
+    .guide-widget .g-i-desc {
+        margin-top: 6px;
+        font-size: 12px;
+        line-height: 1.65;
+        min-height: calc(1.65em * 2);
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+    }
+}
+
+/* ==========================================================================
+ * 5. 左栏一体布局的首页幻灯片（768–1399）：统一宽高比
+ *    2026-12-22 起幻灯片从通栏移入 .home-last 左栏，旧规则（50vw / 400px）
+ *    不再命中，平板各宽度比例会乱跳：
+ *      768 → 708×384 (1.84:1)   900 → 840×400 (2.10:1)
+ *      999 → 939×400 (2.35:1)  1000 两栏 → 701×400 (1.75:1)
+ *      1024 → 718×400 (1.79:1) 1280 → 812×400 (2.03:1)
+ *    统一按电脑端 1440 下 858×400 的宽银幕比例（858/400≈2.145:1）等比缩放：
+ *    768 → 708×330、820 → 760×354、1024 → 718×335、1194 → 812×378、
+ *    与 16:9 原图只裁掉上下约 17%（和电脑端一致），平板竖屏不再显得又高又占屏。
+ *    标题条随高度收一档（72px / 17px），避免压在 330px 高的图上占近三成。
+ *    1400 起版心 1220 → 主栏幻灯片 858×400，正好同比例，交给原桌面规则不动。
+ * ========================================================================== */
+@media only screen and (min-width: 768px) and (max-width: 1399px) {
+    .main-container.home-last > .main-widget > .swiper-container {
+        height: 340px; /* 不支持 aspect-ratio 的旧浏览器兜底 */
+    }
+
+    @supports (aspect-ratio: 1 / 1) {
+        .main-container.home-last > .main-widget > .swiper-container {
+            height: auto;
+            aspect-ratio: 858 / 400;
+        }
+    }
+
+    .main-container.home-last > .main-widget > .swiper-container .slider-title {
+        height: 72px;
+        padding: 18px 16px;
+        font-size: 17px;
+    }
+}

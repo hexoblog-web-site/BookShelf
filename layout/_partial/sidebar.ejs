@@ -1,0 +1,63 @@
+<%
+/**
+ * sidebar.ejs ← dynamic_sidebar( $name )（inc/widget.php register_sidebar）
+ *
+ * WP 侧边栏小工具列表来自主题启用时写入的配置（inc/switch.php
+ * vt_after_switch_action），此处转写为 _config.yml sidebar 段：
+ *   default-sidebar: [user-widget, random-posts, category-list, image-article-list, tags-widget, hot-comments, recent-comments]
+ *   posts-sidebar:   [user-widget, random-posts, category-list, image-article-list, tags-widget, hot-comments, recent-comments]
+ * 小工具 DOM 与 inc/widget.php 中各 Widget 类的 widget() 输出 1:1 一致。
+ * before_widget='' / before_title='<h4>' —— 各 widget 内部已含对应结构。
+ *
+ * 两级开关：
+ *   1) sidebar 数组决定「有哪几个」（增删条目）
+ *   2) sections.<板块>.show 决定「当前是否显示」（写 false 即临时隐藏，不用改数组）
+ */
+var sidebars = vt_get_config('sidebar', {});
+var widgets = sidebars[name] || [];
+
+var vt_sections = vt_get_config('sections', {}) || {};
+
+/* 小工具 → sections 板块名：热门 / 最新 / 标签 / 分类各受自己的 show 控制，
+   站长名片与评论列表没有对应板块，始终跟随数组 */
+var WIDGET_SECTION = {
+    'hot-list': 'popular',
+    'hot-comments': 'popular',
+    'image-article-list': 'recent',
+    'random-posts': 'random',
+    'tags-widget': 'tags',
+    'category-list': 'category'
+};
+
+function widgetEnabled(widgetId) {
+    var secKey = WIDGET_SECTION[widgetId];
+    if (!secKey) return true;
+    var sec = vt_sections[secKey];
+    if (!sec || typeof sec !== 'object') return true;   // 没写这个板块 = 不限制
+    return vt_bool('sections.' + secKey + '.show', true);
+}
+%>
+<% widgets.forEach(function(widgetId){ %>
+    <% if (!widgetEnabled(widgetId)) { return; } %>
+    <% if (widgetId === 'hot-list') { %>
+        <%- partial('_partial/widgets/hot-list') %>
+    <% } else if (widgetId === 'image-article-list') { %>
+        <%- partial('_partial/widgets/image-article-list') %>
+    <% } else if (widgetId === 'category-list') { %>
+        <%- partial('_partial/widgets/category-list') %>
+    <% } else if (widgetId === 'hot-comments') { %>
+        <% /* 侧栏「热评文章」：对齐 itlaoli #side_con（缩略图 + 两行标题 + 评论数） */ %>
+        <%- partial('_partial/widgets/hot-comments') %>
+    <% } else if (widgetId === 'user-widget') { %>
+        <% /* 桌面侧栏：对齐 itlaoli 侧栏顶部的 .widget_avatar 名片（手机菜单仍用 widgets/user-widget） */ %>
+        <%- partial('_partial/widgets/user-card') %>
+    <% } else if (widgetId === 'random-posts') { %>
+        <% /* 侧栏「图文资讯」：对齐 itlaoli #side_random 随便看看（两列图文 + 换一换） */ %>
+        <%- partial('_partial/widgets/random-posts') %>
+    <% } else if (widgetId === 'tags-widget') { %>
+        <% /* 侧栏专用模板 tags-widget：只取 tags_num 条、名称截四字；/tags/ 列表页用 tags-list */ %>
+        <%- partial('_partial/widgets/tags-widget') %>
+    <% } else if (widgetId === 'recent-comments') { %>
+        <%- partial('_partial/widgets/recent-comments') %>
+    <% } %>
+<% }); %>
